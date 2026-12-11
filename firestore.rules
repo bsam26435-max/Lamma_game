@@ -1,0 +1,115 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isRoomPlayer(roomCode) {
+      return signedIn() && exists(/databases/$(database)/documents/rooms/$(roomCode)/players/$(request.auth.uid));
+    }
+
+    match /usernames/{username} {
+      allow get: if signedIn();
+      allow list: if false;
+      allow create: if signedIn()
+        && request.resource.data.uid == request.auth.uid
+        && username.matches('^[a-z0-9_]{3,16}$');
+      allow update, delete: if false;
+    }
+
+    match /profiles/{uid} {
+      allow get: if signedIn();
+      allow list: if false;
+      allow create: if signedIn()
+        && request.auth.uid == uid
+        && request.resource.data.uid == uid
+        && request.resource.data.keys().hasOnly(['uid', 'username', 'displayName', 'createdAt', 'onlineUntil', 'lastSeen'])
+        && request.resource.data.username.matches('^[a-z0-9_]{3,16}$')
+        && getAfter(/databases/$(database)/documents/usernames/$(request.resource.data.username)).data.uid == request.auth.uid;
+      allow update: if signedIn()
+        && request.auth.uid == uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['onlineUntil', 'lastSeen']);
+      allow delete: if signedIn() && request.auth.uid == uid;
+    }
+
+    match /friendRequests/{requestId} {
+      allow get, list: if signedIn()
+        && (resource.data.fromUid == request.auth.uid || resource.data.toUid == request.auth.uid);
+      allow create: if signedIn()
+        && request.resource.data.fromUid == request.auth.uid
+        && request.resource.data.toUid != request.auth.uid
+        && request.resource.data.status == 'pending'
+        && request.resource.data.keys().hasOnly(['fromUid', 'toUid', 'fromUsername', 'toUsername', 'status', 'createdAt']);
+      allow update: if signedIn()
+        && resource.data.toUid == request.auth.uid
+        && resource.data.status == 'pending'
+        && request.resource.data.status == 'accepted'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'acceptedAt']);
+      allow delete: if signedIn()
+        && (resource.data.fromUid == request.auth.uid || resource.data.toUid == request.auth.uid);
+    }
+
+    match /rooms/{roomCode} {
+      // Room codes act as invitation links. Only players can read chat and game subcollections.
+      allow get: if signedIn();
+      allow list: if false;
+      allow create: if signedIn()
+        && request.resource.data.hostUid == request.auth.uid
+        && request.resource.data.gameStatus == 'lobby'
+        && request.resource.data.code == roomCode
+        && request.resource.data.keys().hasOnly(['code', 'hostUid', 'hostUsername', 'hostName', 'gameStatus', 'questionIndex', 'scores', 'createdAt', 'maxPlayers']);
+      allow update: if signedIn()
+        && resource.data.hostUid == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['hostUid', 'hostUsername', 'hostName', 'gameStatus', 'questionIndex', 'scores', 'startedAt', 'finishedAt']);
+      allow delete: if signedIn() && resource.data.hostUid == request.auth.uid;
+
+      match /players/{playerUid} {
+        allow get, list: if signedIn();
+        allow create: if signedIn()
+          && request.auth.uid == playerUid
+          && get(/databases/$(database)/documents/rooms/$(roomCode)).data.gameStatus == 'lobby'
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.keys().hasOnly(['uid', 'username', 'displayName', 'joinedAt']);
+        allow update: if signedIn()
+          && request.auth.uid == playerUid
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName', 'username']);
+        allow delete: if signedIn()
+          && (request.auth.uid == playerUid
+            || get(/databases/$(database)/documents/rooms/$(roomCode)).data.hostUid == request.auth.uid);
+      }
+
+      match /messages/{messageId} {
+        allow read: if isRoomPlayer(roomCode);
+        allow create: if isRoomPlayer(roomCode)
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.text is string
+          && request.resource.data.text.size() > 0
+          && request.resource.data.text.size() <= 300
+          && request.resource.data.keys().hasOnly(['uid', 'username', 'displayName', 'text', 'createdAt']);
+        allow update: if false;
+        allow delete: if isRoomPlayer(roomCode)
+          && resource.data.uid == request.auth.uid;
+      }
+
+      match /answers/{answerId} {
+        allow read: if isRoomPlayer(roomCode);
+        allow create: if isRoomPlayer(roomCode)
+          && get(/databases/$(database)/documents/rooms/$(roomCode)).data.gameStatus == 'running'
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.questionIndex is string
+          && request.resource.data.questionIndex.matches('^[0-9]{1,2}$')
+          && request.resource.data.selectedIndex is int
+          && request.resource.data.selectedIndex >= 0
+          && request.resource.data.selectedIndex <= 3
+          && answerId == request.resource.data.questionIndex + '_' + request.auth.uid
+          && request.resource.data.keys().hasOnly(['uid', 'questionIndex', 'selectedIndex', 'createdAt']);
+        allow update: if false;
+        allow delete: if isRoomPlayer(roomCode)
+          && (resource.data.uid == request.auth.uid
+            || get(/databases/$(database)/documents/rooms/$(roomCode)).data.hostUid == request.auth.uid);
+      }
+    }
+  }
+}
