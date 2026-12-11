@@ -1,0 +1,14 @@
+{
+  "name": "لَمّة | العبها مع أصحابك",
+  "short_name": "لَمّة",
+  "description": "لعبة تحديات جماعية أونلاين مع الأصدقاء",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#101126",
+  "theme_color": "#101126",
+  "icons": [
+    { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
