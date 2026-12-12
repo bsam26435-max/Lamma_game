@@ -655,3 +655,4 @@ function Avatar({ name, online = false }) {
   const letter = (name || '?').trim().slice(0, 1);
   return <span className={`avatar ${online ? 'avatar-online' : ''}`}>{letter}</span>;
 }
+export default App;
