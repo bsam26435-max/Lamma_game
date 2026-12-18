@@ -209,9 +209,26 @@ function StoryBar({ uid, profile, friends, notify }) {
       body.append('file', selectedFile);
       body.append('upload_preset', uploadPreset);
       body.append('folder', 'lamma/stories');
-      const response = await fetch(`https://api.cloudinary.com/v1_1/${encodeURIComponent(cloudName)}/${resourceType}/upload`, { method: 'POST', body });
-      const result = await response.json();
-      if (!response.ok || !result.secure_url || !result.public_id) throw new Error(result.error?.message || 'تعذّر رفع الملف إلى Cloudinary.');
+      const controller = new AbortController();
+      const uploadTimeout = window.setTimeout(() => controller.abort(), 60000);
+      let response;
+      let result;
+      try {
+        response = await fetch(`https://api.cloudinary.com/v1_1/${encodeURIComponent(cloudName)}/${resourceType}/upload`, {
+          method: 'POST', body, signal: controller.signal,
+        });
+        const responseText = await response.text();
+        try { result = JSON.parse(responseText); }
+        catch { throw new Error('خادم رفع الوسائط أعاد استجابة غير مفهومة.'); }
+      } catch (uploadError) {
+        if (uploadError.name === 'AbortError') throw new Error('انتهت مهلة رفع الملف بعد 60 ثانية. تحقق من اتصال الإنترنت ثم جرّب ملفًا أصغر.');
+        throw new Error(uploadError.message || 'تعذّر الاتصال بخدمة رفع الصور والفيديو.');
+      } finally {
+        window.clearTimeout(uploadTimeout);
+      }
+      if (!response.ok || !result?.secure_url || !result?.public_id) {
+        throw new Error(result?.error?.message || `فشل رفع الملف (HTTP ${response.status}). تحقق من إعدادات Cloudinary Upload Preset.`);
+      }
       const createdAt = serverTimestamp();
       const expiresAt = Timestamp.fromMillis(Date.now() + 48 * 60 * 60 * 1000);
       await addDoc(collection(db, 'stories'), {
