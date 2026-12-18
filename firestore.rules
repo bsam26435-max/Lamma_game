@@ -34,7 +34,7 @@ service cloud.firestore {
         && request.resource.data.displayName is string && request.resource.data.displayName.size() <= 60
         && request.resource.data.username is string && request.resource.data.username.size() <= 20
         && request.resource.data.mediaType in ['image', 'video']
-        && request.resource.data.mediaUrl is string && request.resource.data.mediaUrl.matches('^https://res[.]cloudinary[.]com/.*$')
+        && request.resource.data.mediaUrl is string && request.resource.data.mediaUrl.size() > 0 && request.resource.data.mediaUrl.size() <= 2048
         && request.resource.data.publicId is string && request.resource.data.publicId.size() > 0 && request.resource.data.publicId.size() <= 180
         && request.resource.data.bytes is int && request.resource.data.bytes > 0
         && ((request.resource.data.mediaType == 'image' && request.resource.data.bytes <= 10485760)
