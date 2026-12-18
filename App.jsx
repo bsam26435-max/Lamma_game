@@ -156,6 +156,7 @@ function StoryBar({ uid, profile, friends, notify }) {
 
   useEffect(() => {
     const ownerIds = [...new Set([uid, ...friends.map((f) => f.uid)])];
+    setStories((old) => old.filter((s) => ownerIds.includes(s.ownerUid) && s.expiresAt?.toMillis?.() > Date.now()));
     const unsubs = ownerIds.map((ownerUid) => onSnapshot(
       query(collection(db, 'stories'), where('ownerUid', '==', ownerUid)),
       (snap) => {
@@ -163,13 +164,19 @@ function StoryBar({ uid, profile, friends, notify }) {
           .filter((s) => s.expiresAt?.toMillis?.() > Date.now())
           .sort((a, b) => (b.createdAt?.toMillis?.() || 0) - (a.createdAt?.toMillis?.() || 0));
         setStories((old) => {
-          const others = old.filter((s) => s.ownerUid !== ownerUid);
+          const others = old.filter((s) => s.ownerUid !== ownerUid && ownerIds.includes(s.ownerUid));
           return [...others, ...ownerStories].sort((a, b) => (b.createdAt?.toMillis?.() || 0) - (a.createdAt?.toMillis?.() || 0));
         });
       },
       (e) => console.warn('Stories listener:', e)
     ));
-    return () => unsubs.forEach((unsub) => unsub());
+    const expiryTimer = window.setInterval(() => {
+      setStories((old) => old.filter((s) => s.expiresAt?.toMillis?.() > Date.now()));
+    }, 30000);
+    return () => {
+      unsubs.forEach((unsub) => unsub());
+      window.clearInterval(expiryTimer);
+    };
   }, [uid, friends.map((f) => f.uid).sort().join('|')]);
 
   const grouped = useMemo(() => {
