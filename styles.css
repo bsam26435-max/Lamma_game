@@ -144,3 +144,40 @@ a:hover { text-decoration: underline; }
 .spy-actions { margin-top: 18px; text-align: center; }
 .spy-vote-list { display: grid; grid-template-columns: repeat(auto-fit,minmax(130px,1fr)); gap: 9px; margin: 18px 0; }
 .spy-vote-list .answer-option { justify-content: center; }
+
+/* LiveKit group call */
+.group-call-panel {
+  margin: 0 0 17px;
+  padding: 20px;
+  border: 1px solid rgba(75,216,198,.2);
+  border-radius: 18px;
+  background: linear-gradient(135deg, rgba(75,216,198,.07), rgba(145,119,255,.08));
+  box-shadow: 0 12px 32px rgba(0,0,0,.12);
+}
+.group-call-heading { display:flex; align-items:flex-start; justify-content:space-between; gap:14px; }
+.group-call-heading h2 { margin:3px 0 5px; font-size:17px; }
+.group-call-caption { margin:5px 0 0; color:#9da2bf; font-size:10px; line-height:1.8; }
+.group-call-status { flex:0 0 auto; padding:7px 10px; border-radius:9px; color:#aeb1cf; background:rgba(255,255,255,.07); font-size:10px; }
+.group-call-status.is-live { color:var(--mint); background:rgba(75,216,198,.12); }
+.group-call-join { display:flex; align-items:center; flex-wrap:wrap; gap:12px; margin-top:15px; }
+.group-call-join > span { color:#8f94b2; font-size:10px; }
+.group-call-controls { display:flex; flex-wrap:wrap; gap:8px; margin-top:14px; }
+.group-call-leave { border:1px solid rgba(255,129,142,.25); border-radius:9px; padding:7px 11px; color:#ff9ba6; background:rgba(255,129,142,.09); font-size:10px; font-weight:700; }
+.group-call-people { display:grid; grid-template-columns:repeat(auto-fit,minmax(145px,1fr)); gap:10px; margin-top:15px; }
+.group-call-person { min-width:0; }
+.group-call-video { position:relative; display:grid; place-items:center; min-height:145px; aspect-ratio:16/10; overflow:hidden; border:1px solid rgba(255,255,255,.1); border-radius:13px; background:linear-gradient(145deg,#202346,#11152b); }
+.group-call-video video { width:100%; height:100%; position:absolute; inset:0; object-fit:cover; background:#101323; }
+.group-call-avatar { display:grid; place-items:center; width:62px; height:62px; border-radius:22px; color:#c6bcff; background:rgba(145,119,255,.2); font-size:25px; font-weight:800; }
+.group-call-name { position:absolute; z-index:1; inset-inline:7px; bottom:7px; width:fit-content; max-width:calc(100% - 14px); padding:5px 8px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; border-radius:7px; color:#fff; background:rgba(7,9,26,.72); font-size:9px; }
+.group-call-error { margin:12px 0 0; color:#ff9ba6; font-size:10px; line-height:1.8; }
+@media (max-width:720px) {
+  .group-call-panel { padding:16px; }
+  .group-call-heading h2 { font-size:15px; }
+  .group-call-people { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+  .group-call-video { min-height:112px; }
+  .group-call-controls > button { flex:1 1 auto; }
+}
+@media (max-width:360px) {
+  .group-call-people { grid-template-columns:1fr; }
+}
+
