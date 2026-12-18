@@ -25,6 +25,7 @@ service cloud.firestore {
         && areFriends(data.participants[0], data.participants[1]);
     }
 
+
     match /stories/{storyId} {
       allow read: if signedIn() && (resource.data.ownerUid == request.auth.uid || areFriends(request.auth.uid, resource.data.ownerUid));
       allow create: if signedIn()
@@ -33,7 +34,20 @@ service cloud.firestore {
         && request.resource.data.displayName is string && request.resource.data.displayName.size() <= 60
         && request.resource.data.username is string && request.resource.data.username.size() <= 20
         && request.resource.data.mediaType in ['image', 'video']
-        && request.resource.data.mediaUrl is string && request.resource.data.mediaUrl.matches('^https://res\\.cloudinary\\.com/.*
+        && request.resource.data.mediaUrl is string && request.resource.data.mediaUrl.matches('^https://res\.cloudinary\.com/.*$')
+        && request.resource.data.publicId is string && request.resource.data.publicId.size() > 0 && request.resource.data.publicId.size() <= 180
+        && request.resource.data.bytes is int && request.resource.data.bytes > 0
+        && ((request.resource.data.mediaType == 'image' && request.resource.data.bytes <= 10485760)
+          || (request.resource.data.mediaType == 'video' && request.resource.data.bytes <= 104857600))
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.expiresAt is timestamp
+        && request.resource.data.expiresAt > request.time + duration.value(47, 'h')
+        && request.resource.data.expiresAt <= request.time + duration.value(48, 'h');
+      allow update: if false;
+      allow delete: if signedIn() && resource.data.ownerUid == request.auth.uid;
+    }
+
+    match /users/{userId} {
       allow read: if signedIn();
       allow create: if signedIn() && request.auth.uid == userId && request.resource.data.uid == userId;
       allow update: if signedIn() && request.auth.uid == userId
