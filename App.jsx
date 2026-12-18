@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import GroupCall from './GroupCall.jsx';
 import {
   auth, db, firebaseConfigured, onAuthStateChanged, signInAnonymously,
   collection, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, addDoc,
@@ -460,6 +461,7 @@ function RoomView({ code, uid, profile, notify, onLeave }) {
   if(roomError||!room)return <div className="center-screen compact"><div className="error-icon">!</div><h2>{roomError||'الغرفة غير متاحة'}</h2><button className="primary-btn" onClick={onLeave}>العودة للرئيسية</button></div>;
   return <main className="room-layout">
     <div className="room-topline"><button className="back-btn" onClick={leave} disabled={actionBusy}>← مغادرة الغرفة</button><div className="room-code"><span>كود الغرفة</span><b dir="ltr">{code}</b><button onClick={copyInvite}>⧉</button></div></div>
+    <GroupCall code={code} uid={uid} profile={profile} players={players} notify={notify} />
     <div className="room-grid"><section className="game-panel">
       <div className="game-panel-head"><div><p className="eyebrow">غرفة خاصة · حتى 8 لاعبين</p><h1>{room.gameStatus==='lobby'?'اختاروا لعبتكم':room.gameType==='spy'?'اكتشف من الجاسوس':'الرسم والتخمين'}</h1></div><span className="game-badge">{room.gameStatus==='lobby'?'بانتظار البداية':room.gameStatus==='finished'?'النتائج النهائية':'جولة مباشرة'}</span></div>
       {room.gameStatus==='lobby'&&<div className="lobby-content"><div className="lobby-illustration"><span>✦</span><div className="big-cup">🎮</div><span>✧</span></div><h2>كل أصحابك وصلوا؟</h2><p className="muted">المضيف يختار اللعبة ويبدأ الجولة عندما ينضم الأصدقاء.</p><div className="room-player-chips">{players.map(p=><span key={p.uid} className="player-chip"><i/>{p.displayName}{p.uid===room.hostUid?' · المضيف':''}</span>)}</div>{isHost&&<div className="game-picker"><label>اختاروا اللعبة <select value={room.selectedGame||'draw'} onChange={e=>updateDoc(doc(db,'rooms',code),{selectedGame:e.target.value})}><option value="draw">🎨 الرسم والتخمين</option><option value="spy">🕵️ اكتشف من الجاسوس</option></select></label><button className="primary-btn start-btn" onClick={startGame} disabled={actionBusy||players.length<2}>{actionBusy?'جارٍ البدء...':'ابدأ اللعبة ←'}</button></div>}{!isHost&&<p className="waiting-note"><span className="loading-dot"/> ننتظر المضيف ليبدأ اللعبة...</p>}<p className="small-note">يلزم لاعبان على الأقل، والحد الأقصى 8 لاعبين.</p></div>}
