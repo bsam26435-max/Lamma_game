@@ -142,6 +142,145 @@ function ProfileSetup({ onSubmit }) {
   return <div className="setup-page"><form className="profile-card" onSubmit={submit}><div className="brand-mark large">ل</div><p className="eyebrow">خطوة واحدة ونبدأ</p><h1>أنشئ اسمك في لَمّة</h1><p className="muted">أصدقاؤك سيجدونك عن طريق اسم المستخدم الذي تختاره.</p><label>الاسم الظاهر<input value={name} onChange={(e) => setName(e.target.value)} placeholder="مثال: علي" maxLength={20} required /></label><label>اسم المستخدم<input dir="ltr" value={username} onChange={(e) => setUsername(cleanUsername(e.target.value))} placeholder="ali_2026" maxLength={16} required /></label><p className="hint">3–16 حرفًا إنجليزيًا أو رقمًا أو شرطة سفلية (_)؛ بدون مسافات.</p>{error && <p className="error-text">{error}</p>}<button className="primary-btn full" disabled={busy}>{busy ? 'جارٍ الحفظ...' : 'ابدأ اللعب'}</button><p className="privacy-note">لا تكتب اسمك الكامل أو رقم هاتفك أو عنوانك. الحساب محفوظ على هذا المتصفح.</p></form></div>;
 }
 
+
+/* ستوريات الأصدقاء: تختفي من العرض بعد 48 ساعة */
+function StoryBar({ uid, profile, friends, notify }) {
+  const [stories, setStories] = useState([]);
+  const [viewer, setViewer] = useState(null);
+  const [selectedFile, setSelectedFile] = useState(null);
+  const [uploading, setUploading] = useState(false);
+  const [showComposer, setShowComposer] = useState(false);
+  const cloudName = import.meta.env.VITE_CLOUDINARY_CLOUD_NAME || '';
+  const uploadPreset = import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET || '';
+  const uploadReady = Boolean(cloudName && uploadPreset);
+
+  useEffect(() => {
+    const ownerIds = [...new Set([uid, ...friends.map((f) => f.uid)])];
+    const unsubs = ownerIds.map((ownerUid) => onSnapshot(
+      query(collection(db, 'stories'), where('ownerUid', '==', ownerUid)),
+      (snap) => {
+        const ownerStories = snap.docs.map((d) => ({ id: d.id, ...d.data() }))
+          .filter((s) => s.expiresAt?.toMillis?.() > Date.now())
+          .sort((a, b) => (b.createdAt?.toMillis?.() || 0) - (a.createdAt?.toMillis?.() || 0));
+        setStories((old) => {
+          const others = old.filter((s) => s.ownerUid !== ownerUid);
+          return [...others, ...ownerStories].sort((a, b) => (b.createdAt?.toMillis?.() || 0) - (a.createdAt?.toMillis?.() || 0));
+        });
+      },
+      (e) => console.warn('Stories listener:', e)
+    ));
+    return () => unsubs.forEach((unsub) => unsub());
+  }, [uid, friends.map((f) => f.uid).sort().join('|')]);
+
+  const grouped = useMemo(() => {
+    const map = new Map();
+    stories.forEach((story) => {
+      if (!map.has(story.ownerUid)) map.set(story.ownerUid, { ownerUid: story.ownerUid, displayName: story.displayName || 'صديق', username: story.username || '', items: [] });
+      map.get(story.ownerUid).items.push(story);
+    });
+    return [...map.values()].sort((a, b) => a.ownerUid === uid ? -1 : b.ownerUid === uid ? 1 : 0);
+  }, [stories, uid]);
+
+  const uploadStory = async (event) => {
+    event.preventDefault();
+    if (!selectedFile || uploading) return;
+    if (!uploadReady) {
+      notify('رفع الستوري لم يكتمل إعداده بعد. نحتاج اسم Cloudinary وUpload Preset.');
+      return;
+    }
+    const isImage = selectedFile.type.startsWith('image/');
+    const isVideo = selectedFile.type.startsWith('video/');
+    const maxBytes = isImage ? 10 * 1024 * 1024 : 100 * 1024 * 1024;
+    if ((!isImage && !isVideo) || selectedFile.size > maxBytes) {
+      notify(isImage || isVideo ? 'حجم الملف أكبر من الحد المسموح.' : 'اختر صورة أو فيديو مدعومًا.');
+      return;
+    }
+    setUploading(true);
+    try {
+      const resourceType = isVideo ? 'video' : 'image';
+      const body = new FormData();
+      body.append('file', selectedFile);
+      body.append('upload_preset', uploadPreset);
+      body.append('folder', 'lamma/stories');
+      const response = await fetch(`https://api.cloudinary.com/v1_1/${encodeURIComponent(cloudName)}/${resourceType}/upload`, { method: 'POST', body });
+      const result = await response.json();
+      if (!response.ok || !result.secure_url || !result.public_id) throw new Error(result.error?.message || 'تعذّر رفع الملف إلى Cloudinary.');
+      const createdAt = serverTimestamp();
+      const expiresAt = Timestamp.fromMillis(Date.now() + 48 * 60 * 60 * 1000);
+      await addDoc(collection(db, 'stories'), {
+        ownerUid: uid,
+        displayName: profile.displayName || 'عضو لَمّة',
+        username: profile.username || '',
+        mediaType: isVideo ? 'video' : 'image',
+        mediaUrl: result.secure_url,
+        publicId: result.public_id,
+        bytes: selectedFile.size,
+        createdAt,
+        expiresAt,
+      });
+      setSelectedFile(null);
+      setShowComposer(false);
+      notify('تم نشر الستوري لمدة 48 ساعة.');
+    } catch (e) {
+      notify('لم يتم نشر الستوري: ' + (e.message || 'حدث خطأ غير متوقع.'));
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const deleteStory = async (story) => {
+    if (story.ownerUid !== uid) return;
+    try {
+      await deleteDoc(doc(db, 'stories', story.id));
+      setViewer(null);
+      notify('تم حذف الستوري.');
+    } catch (e) { notify('تعذّر حذف الستوري: ' + (e.code || e.message)); }
+  };
+
+  const openOwner = (owner) => setViewer({ ownerUid: owner.ownerUid, items: owner.items, index: 0 });
+  const activeStory = viewer?.items?.[viewer.index];
+
+  return <>
+    <section className="story-strip" aria-label="ستوريات الأصدقاء">
+      <div className="story-strip-head"><div><p className="eyebrow">لحظات الأصدقاء</p><h2>الستوري</h2></div><span className="story-48h">تختفي بعد 48 ساعة</span></div>
+      <div className="story-list">
+        <button type="button" className="story-add" onClick={() => setShowComposer(true)}>
+          <span className="story-ring own"><span>＋</span></span><b>أضف ستوري</b>
+        </button>
+        {grouped.map((owner) => <button type="button" className="story-person" key={owner.ownerUid} onClick={() => openOwner(owner)}>
+          <span className="story-ring"><span>{(owner.displayName || '؟').slice(0, 1)}</span></span>
+          <b>{owner.ownerUid === uid ? 'قصتي' : owner.displayName}</b>
+        </button>)}
+        {grouped.length === 0 && <span className="story-empty">ستوريات أصحابك هتظهر هنا.</span>}
+      </div>
+    </section>
+
+    {showComposer && <div className="story-overlay" role="dialog" aria-modal="true" aria-label="إضافة ستوري" onClick={(e) => { if (e.target === e.currentTarget && !uploading) setShowComposer(false); }}>
+      <form className="story-composer" onSubmit={uploadStory}>
+        <div className="story-modal-head"><h2>إضافة ستوري</h2><button type="button" className="tiny-ghost" onClick={() => setShowComposer(false)} disabled={uploading}>✕</button></div>
+        <p>اختار صورة أو فيديو لمشاركته مع أصدقائك لمدة 48 ساعة.</p>
+        <label className="story-file-label">اختيار صورة أو فيديو<input type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime" onChange={(e) => setSelectedFile(e.target.files?.[0] || null)} /></label>
+        {selectedFile && <p className="story-file-name">{selectedFile.name} · {(selectedFile.size / (1024 * 1024)).toFixed(1)} MB</p>}
+        {!uploadReady && <p className="story-setup-note">ميزة الرفع جاهزة برمجيًا، لكن يلزم إعداد Cloudinary Upload Preset قبل تفعيل النشر.</p>}
+        <button className="primary-btn full" type="submit" disabled={!selectedFile || uploading || !uploadReady}>{uploading ? 'جارٍ الرفع...' : 'نشر الستوري'}</button>
+        <p className="story-privacy-note">الستوريات تظهر لأصدقائك داخل لَمّة. رابط الوسائط نفسه قد يكون قابلًا للمشاهدة لمن يمتلكه.</p>
+      </form>
+    </div>}
+
+    {viewer && activeStory && <div className="story-overlay" role="dialog" aria-modal="true" aria-label="مشاهدة الستوري" onClick={(e) => { if (e.target === e.currentTarget) setViewer(null); }}>
+      <section className="story-viewer">
+        <div className="story-viewer-top"><span>{activeStory.displayName || 'صديق'} · {timeLabel(activeStory.createdAt)}</span><button type="button" onClick={() => setViewer(null)}>✕</button></div>
+        <div className="story-media">{activeStory.mediaType === 'video' ? <video src={activeStory.mediaUrl} controls playsInline autoPlay /> : <img src={activeStory.mediaUrl} alt="ستوري صديق" />}</div>
+        <div className="story-viewer-bottom">
+          <button type="button" className="tiny-ghost" disabled={viewer.index <= 0} onClick={() => setViewer((v) => ({ ...v, index: v.index - 1 }))}>السابق</button>
+          {activeStory.ownerUid === uid && <button type="button" className="story-delete" onClick={() => deleteStory(activeStory)}>حذف الستوري</button>}
+          <button type="button" className="tiny-primary" disabled={viewer.index >= viewer.items.length - 1} onClick={() => setViewer((v) => ({ ...v, index: v.index + 1 }))}>التالي</button>
+        </div>
+      </section>
+    </div>}
+  </>;
+}
+
 function HomeView({ uid, profile, notify, onCreate, onJoin }) {
   const [joinCode, setJoinCode] = useState(''), [busy, setBusy] = useState(false), [error, setError] = useState('');
   const [search, setSearch] = useState(''), [searching, setSearching] = useState(false), [searchResult, setSearchResult] = useState(null);
@@ -207,6 +346,7 @@ function HomeView({ uid, profile, notify, onCreate, onJoin }) {
   const pendingInbox = inbox.filter((x) => x.status === 'pending'), pendingOut = friendRequests.filter((x) => x.status === 'pending');
 
   return <main className="home-layout">
+    <StoryBar uid={uid} profile={profile} friends={friends} notify={notify} />
     <section className="hero-card"><div className="hero-copy"><p className="eyebrow">وقت اللمة بدأ</p><h1>اجمع أصحابك،<br /><span>والتحدي علينا!</span></h1><p className="hero-sub">غرف خاصة، رسم وتخمين، اكتشف من الجاسوس، ودردشة مباشرة مع أصحابك.</p><div className="hero-actions"><button className="primary-btn" onClick={create} disabled={busy}>{busy ? 'جارٍ إنشاء الغرفة...' : '＋ أنشئ غرفة'}</button><form className="join-form" onSubmit={join}><input value={joinCode} onChange={(e) => setJoinCode(e.target.value.toUpperCase())} placeholder="كود الغرفة" maxLength={6} dir="ltr" /><button className="secondary-btn" disabled={busy || joinCode.length !== 6}>دخول</button></form></div>{error && <p className="error-text">{error}</p>}</div><div className="hero-art" aria-hidden="true"><div className="orbit orbit-one" /><div className="orbit orbit-two" /><div className="floating-card card-a">⚡ أسرع إجابة</div><div className="floating-card card-b">🏆 نقاط ومنافسة</div><div className="game-token">ل</div><span className="spark spark-a">✦</span><span className="spark spark-b">✧</span></div></section>
     <div className="content-grid">
       <section className="panel friends-panel"><div className="panel-heading"><div><p className="eyebrow">العبوا سوا</p><h2>الأصدقاء <span className="count-pill">{friends.length}</span></h2></div><span className="panel-icon">♧</span></div>
