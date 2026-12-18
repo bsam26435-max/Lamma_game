@@ -1,5 +1,4 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Room, RoomEvent } from 'livekit-client';
 import { auth } from './firebase.js';
 
 const TOKEN_ENDPOINT = 'https://lamma-turn.bsam26435.workers.dev/livekit-token';
@@ -106,6 +105,7 @@ export default function GroupCall({ code, uid, profile, players, notify }) {
       }
       if (!result.token || !result.serverUrl) throw new Error('استجابة خدمة المكالمات غير مكتملة.');
 
+      const { Room, RoomEvent } = await import('livekit-client');
       room = new Room({ adaptiveStream: true, dynacast: true });
       roomRef.current = room;
       const refresh = () => updateParticipants();
