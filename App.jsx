@@ -203,12 +203,14 @@ function StoryBar({ uid, profile, friends, notify }) {
       return;
     }
     setUploading(true);
+    let uploadStep = 'رفع الصورة أو الفيديو إلى خدمة التخزين';
     try {
       const resourceType = isVideo ? 'video' : 'image';
       const body = new FormData();
       body.append('file', selectedFile);
       body.append('upload_preset', uploadPreset);
-      body.append('folder', 'lamma/stories');
+      // The Upload Preset already sets the asset folder to lamma/stories.
+      // Do not also send the legacy folder parameter in dynamic-folder mode.
       const controller = new AbortController();
       const uploadTimeout = window.setTimeout(() => controller.abort(), 60000);
       let response;
@@ -229,6 +231,7 @@ function StoryBar({ uid, profile, friends, notify }) {
       if (!response.ok || !result?.secure_url || !result?.public_id) {
         throw new Error(result?.error?.message || `فشل رفع الملف (HTTP ${response.status}). تحقق من إعدادات Cloudinary Upload Preset.`);
       }
+      uploadStep = 'حفظ بيانات الستوري في قاعدة البيانات';
       const createdAt = serverTimestamp();
       const expiresAt = Timestamp.fromMillis(Date.now() + 48 * 60 * 60 * 1000);
       await addDoc(collection(db, 'stories'), {
@@ -246,7 +249,23 @@ function StoryBar({ uid, profile, friends, notify }) {
       setShowComposer(false);
       notify('تم نشر الستوري لمدة 48 ساعة.');
     } catch (e) {
-      notify('لم يتم نشر الستوري: ' + (e.message || 'حدث خطأ غير متوقع.'));
+      const rawMessage = String(e?.message || '');
+      const lowerMessage = rawMessage.toLowerCase();
+      let friendlyMessage = rawMessage || 'حدث خطأ غير متوقع.';
+      if (lowerMessage.includes('upload preset must be whitelisted') || lowerMessage.includes('unsigned')) {
+        friendlyMessage = 'إعداد الرفع في Cloudinary غير متوافق. راجع إعداد Upload Preset باسم lamma_stories وأن وضعه Unsigned.';
+      } else if (lowerMessage.includes('invalid image') || lowerMessage.includes('unsupported image') || lowerMessage.includes('invalid file')) {
+        friendlyMessage = 'نوع الملف غير مدعوم. جرّب صورة JPG أو PNG أو WEBP أو فيديو MP4.';
+      } else if (lowerMessage.includes('file size') || lowerMessage.includes('too large') || lowerMessage.includes('maximum file')) {
+        friendlyMessage = 'حجم الملف أكبر من الحد المسموح. جرّب ملفًا أصغر.';
+      } else if (lowerMessage.includes('failed to fetch') || lowerMessage.includes('networkerror') || lowerMessage.includes('load failed')) {
+        friendlyMessage = 'تعذّر الاتصال بخدمة رفع الملفات. تحقق من الإنترنت ثم جرّب مرة أخرى.';
+      } else if (lowerMessage.includes('permission-denied') || lowerMessage.includes('missing or insufficient permissions')) {
+        friendlyMessage = 'تم رفع الملف، لكن Firebase رفض حفظ بيانات الستوري بسبب صلاحيات قاعدة البيانات.';
+      } else if (lowerMessage.includes('api key') || lowerMessage.includes('cloud name') || lowerMessage.includes('cloudinary')) {
+        friendlyMessage = 'حدث خطأ في إعدادات Cloudinary. تأكد من اسم مساحة التخزين واسم Upload Preset.';
+      }
+      notify('لم يتم نشر الستوري أثناء ' + uploadStep + ': ' + friendlyMessage);
     } finally {
       setUploading(false);
     }
