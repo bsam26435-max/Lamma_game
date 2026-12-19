@@ -216,3 +216,183 @@ a:hover { text-decoration: underline; }
 .story-viewer-bottom { padding:12px; }
 .story-delete { border:1px solid rgba(255,120,135,.3); border-radius:9px; padding:8px 11px; color:#ff9ca8; background:rgba(255,120,135,.1); font-size:10px; }
 @media (max-width:720px) { .story-strip { padding:14px; }.story-list { gap:12px; }.story-media { height:65vh; } }
+
+
+/* Home refresh: light playful layout inspired by the supplied reference */
+:root {
+  color-scheme: light;
+  color: #252044;
+  background: #f7f6ff;
+  --bg: #f7f6ff;
+  --panel: #ffffff;
+  --panel-2: #f1efff;
+  --muted: #77738f;
+  --purple: #7541df;
+  --mint: #9be94f;
+  --line: rgba(74, 52, 130, .10);
+  --danger: #e85b78;
+}
+body {
+  color: #252044;
+  background:
+    radial-gradient(ellipse at 100% 0%, rgba(231, 207, 255, .56), transparent 36%),
+    radial-gradient(ellipse at 0% 48%, rgba(255, 224, 235, .38), transparent 34%),
+    #f7f6ff;
+}
+.app-shell { color: #252044; }
+.topbar {
+  min-height: 82px;
+  border: 0;
+  direction: rtl;
+}
+.brand { color: #272044; gap: 11px; }
+.brand-mark {
+  color: #fff;
+  background: linear-gradient(135deg, #8c45e9, #ff65a6 52%, #a2e94f);
+  box-shadow: 0 7px 20px rgba(122, 65, 223, .18);
+}
+.topbar-right {
+  color: #282044;
+  background: rgba(255,255,255,.88);
+  border: 1px solid rgba(99,72,165,.09);
+  border-radius: 999px;
+  padding: 8px 13px;
+  box-shadow: 0 5px 18px rgba(55,37,100,.06);
+}
+.top-handle { color: #85809c; }
+.online-dot { background: #8ce34c; box-shadow: 0 0 0 4px rgba(140,227,76,.15); }
+.site-footer { color: #827d99; }
+.home-layout, .room-layout { margin-top: 22px; }
+.eyebrow { color: #8250dc; letter-spacing: 0; text-transform: none; }
+.story-strip {
+  padding: 20px 22px;
+  border: 1px solid rgba(107,79,177,.08);
+  border-radius: 22px;
+  background: rgba(255,255,255,.96);
+  box-shadow: 0 9px 28px rgba(55,37,100,.07);
+}
+.story-strip-head h2 { color: #292044; font-size: 21px; }
+.story-48h { color: #7f7a94; }
+.story-ring { width: 74px; height: 74px; padding: 4px; }
+.story-ring > span { color: #7541df; background: #f0eaff; border-color: #fff; }
+.story-ring.own {
+  border: 2px dashed #cfc8df;
+  background: #fff;
+}
+.story-ring.own > span {
+  color: #fff;
+  border: 0;
+  background: linear-gradient(135deg,#a5ed4c,#2bcf89);
+  font-size: 36px;
+}
+.story-add,.story-person { flex-basis: 88px; }
+.story-add b,.story-person b { color: #332b52; font-size: 11px; }
+.hero-card {
+  min-height: 190px;
+  padding: 26px 34px;
+  border: 0;
+  border-radius: 22px;
+  background: linear-gradient(112deg,#4d16bd 0%,#7828df 48%,#e94c9d 100%);
+  box-shadow: 0 13px 30px rgba(100,45,190,.20);
+}
+.hero-card h1 { color: #fff; font-size: clamp(27px,3.8vw,40px); }
+.hero-card h1 span { color: #b6f45e; }
+.hero-sub { color: rgba(255,255,255,.88); }
+.hero-art { opacity: .9; }
+.orbit { border-color: rgba(255,255,255,.24); }
+.game-token {
+  color: #fff;
+  background: linear-gradient(140deg,#ff76bd,#a28bff);
+  box-shadow: 0 15px 40px rgba(26,7,79,.25);
+}
+.floating-card {
+  color: #38205f;
+  background: rgba(255,255,255,.9);
+  border-color: rgba(255,255,255,.5);
+}
+.primary-btn {
+  color: #34204d;
+  background: linear-gradient(110deg,#b5f15a,#8be85b);
+  box-shadow: 0 7px 18px rgba(130,220,68,.22);
+}
+.secondary-btn {
+  color: #fff;
+  background: rgba(255,255,255,.15);
+  border-color: rgba(255,255,255,.35);
+}
+.join-form { background: rgba(255,255,255,.96); border-color: transparent; }
+.join-form input { color: #33264f; }
+.join-form input::placeholder { color: #918aa4; }
+.content-grid { gap: 14px; margin-top: 15px; }
+.panel, .side-card, .game-panel {
+  color: #292342;
+  background: rgba(255,255,255,.97);
+  border: 1px solid rgba(99,72,165,.08);
+  border-radius: 20px;
+  box-shadow: 0 8px 24px rgba(55,37,100,.06);
+}
+.panel-heading h2 { color: #292044; }
+.panel-icon {
+  color: #7541df;
+  background: #f1eaff;
+  border-color: #e8defb;
+}
+.count-pill { color: #7142d3; background: #f0eaff; }
+.search-form {
+  background: #f4f1fb;
+  border-color: #eee8f8;
+}
+.search-form input, .chat-form input { color: #30264a; }
+.search-form input::placeholder { color: #9b95aa; }
+.icon-btn { color: #fff; background: #7843df; }
+.search-result { background: #f5f1ff; border-color: #ece3ff; }
+.friend-row,.request-row,.how-step { border-color: #f0edf6; }
+.friend-details b,.how-step b { color: #30264a; }
+.friend-details span,.how-step p,.empty-small,.empty-state { color: #88829c; }
+.tiny-primary { color: #fff; background: #7843df; }
+.tiny-ghost { color: #77708d; background: #f1eef7; }
+.status-chip { color: #4b9d39; background: #effbe8; }
+.game-info {
+  background: #f3efff;
+  border-color: #eae2ff;
+}
+.game-info p { color: #817995; }
+.safety-strip {
+  color: #4e8050;
+  background: #effbe9;
+  border-color: #e1f5d8;
+}
+.toast {
+  color: #fff;
+  background: #4d2a91;
+}
+.story-composer,.story-viewer {
+  color: #292044;
+  background: #fff;
+  border-color: #eee8f8;
+}
+.story-composer > p { color: #77718d; }
+.story-file-label { color: #6940bd; border-color: #d8c9f5; }
+.story-file-label input { color: #5b5470; }
+.story-viewer-top button { color: #33264f; }
+.story-media { background: #f2eff8; }
+
+@media (max-width:720px) {
+  .topbar,.home-layout,.room-layout,.site-footer { width: calc(100% - 24px); }
+  .topbar { min-height: 70px; }
+  .topbar-right { max-width: 58%; padding: 7px 10px; font-size: 11px; }
+  .home-layout,.room-layout { margin-top: 12px; }
+  .story-strip { padding: 14px 12px; border-radius: 18px; }
+  .story-strip-head h2 { font-size: 18px; }
+  .story-ring { width: 66px; height: 66px; }
+  .story-add,.story-person { flex-basis: 78px; }
+  .hero-card { min-height: 220px; padding: 23px 19px; border-radius: 18px; }
+  .hero-card h1 { font-size: 29px; }
+  .hero-sub { max-width: 270px; font-size: 10px; }
+  .hero-actions { max-width: 100%; }
+  .hero-art { opacity: .25; inset-inline-end: -210px; top: 60px; }
+  .content-grid { gap: 12px; }
+  .panel { padding: 16px; border-radius: 18px; }
+  .how-step { padding: 13px 0; }
+  .safety-strip { font-size: 9px; }
+}
