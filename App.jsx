@@ -1,16 +1,31 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import GroupCall from './GroupCall.jsx';
 import {
-  auth, db, firebaseConfigured, onAuthStateChanged, signInAnonymously,
+  app, auth, db, firebaseConfig, firebaseConfigured, onAuthStateChanged, signInAnonymously,
   collection, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, addDoc,
   query, where, orderBy, limit, onSnapshot, runTransaction, serverTimestamp, Timestamp,
 } from './firebase.js';
+import { getMessaging, isSupported, getToken, onMessage } from 'firebase/messaging';
 
 const RTC_CONFIG = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun.cloudflare.com:3478' }] };
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const makeRoomCode = () => Array.from({ length: 6 }, () => CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)]).join('');
 const cleanUsername = (value) => value.trim().toLowerCase().replace(/^@/, '');
 const timeLabel = (timestamp) => timestamp?.toDate ? timestamp.toDate().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }) : 'الآن';
+
+const FCM_VAPID_KEY = 'BMm65lEyrKG_khUvRe8jTV51kAz5dPVBCVRLnRRQKhA4poU7-5cMTRzaiTwIkm39dWD7I8aFwjDMRIb8zDZdTno';
+async function sendLammaPush(toUid, title, body, kind = 'message', extra = {}) {
+  try {
+    const idToken = await auth.currentUser?.getIdToken();
+    if (!idToken || !toUid) return;
+    const response = await fetch('https://lamma-turn.bsam26435.workers.dev/send-push', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${idToken}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ toUid, title, body: String(body || '').slice(0, 180), kind, ...extra }),
+    });
+    if (!response.ok) console.warn('Lamma push request failed:', response.status);
+  } catch (error) { console.warn('Lamma push unavailable:', error); }
+}
 
 /* نغمات لَمّة: نغمة قصيرة للإشعارات ورنين متكرر للمكالمات */
 let lammaAudioContext = null;
@@ -158,7 +173,7 @@ function App() {
   return <div className="app-shell">
     <header className="topbar">
       <button className="brand" onClick={() => { setPage('home'); setRoomCode(''); window.history.replaceState({}, '', window.location.pathname); }} aria-label="العودة للرئيسية"><span className="brand-mark">ل</span><span>لَمّة</span></button>
-      <div className="topbar-right"><span className="online-dot" /><span className="top-user">{profile.displayName}</span><span className="top-handle">@{profile.username}</span></div>
+      <div className="topbar-right"><PushNotifications uid={user.uid} notify={notify} /><span className="online-dot" /><span className="top-user">{profile.displayName}</span><span className="top-handle">@{profile.username}</span></div>
     </header>
     {page === 'room' && roomCode
       ? <RoomView key={roomCode} code={roomCode} uid={user.uid} profile={profile} notify={notify} onLeave={() => { setPage('home'); setRoomCode(''); window.history.replaceState({}, '', window.location.pathname); }} />
@@ -167,6 +182,71 @@ function App() {
     {toast && <div className="toast" role="status">{toast}</div>}
     <footer className="site-footer">لَمّة · العبوا باحترام، وخلي التحديات آمنة وممتعة للجميع.</footer>
   </div>;
+}
+
+function PushNotifications({ uid, notify }) {
+  const [status, setStatus] = useState(() => typeof Notification === 'undefined' ? 'unsupported' : Notification.permission);
+  const [busy, setBusy] = useState(false);
+  const messagingRef = useRef(null);
+
+  const registerPush = async (askPermission) => {
+    if (!('serviceWorker' in navigator) || !('Notification' in window)) throw new Error('الإشعارات غير مدعومة في هذا المتصفح.');
+    if (!(await isSupported())) throw new Error('هذا المتصفح لا يدعم إشعارات Firebase.');
+    let permission = Notification.permission;
+    if (askPermission && permission !== 'granted') permission = await Notification.requestPermission();
+    if (permission !== 'granted') { setStatus(permission); return false; }
+
+    const params = new URLSearchParams({
+      apiKey: firebaseConfig.apiKey || '',
+      authDomain: firebaseConfig.authDomain || '',
+      projectId: firebaseConfig.projectId || '',
+      storageBucket: firebaseConfig.storageBucket || '',
+      messagingSenderId: firebaseConfig.messagingSenderId || '',
+      appId: firebaseConfig.appId || '',
+    });
+    const registration = await navigator.serviceWorker.register('/firebase-messaging-sw.js?' + params.toString(), { scope: '/fcm-push/' });
+    await navigator.serviceWorker.ready;
+    const messaging = getMessaging(app);
+    messagingRef.current = messaging;
+    const token = await getToken(messaging, { vapidKey: FCM_VAPID_KEY, serviceWorkerRegistration: registration });
+    if (!token) throw new Error('لم يتم إنشاء رمز الإشعارات. تحقق من إعدادات Firebase Web Push.');
+    await setDoc(doc(db, 'pushTokens', uid), { token, platform: 'web', updatedAt: serverTimestamp() });
+    setStatus('granted');
+    return true;
+  };
+
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        if (typeof Notification !== 'undefined' && Notification.permission === 'granted') await registerPush(false);
+        if (active && messagingRef.current) {
+          const unsubscribe = onMessage(messagingRef.current, (payload) => {
+            const title = payload.notification?.title || 'لَمّة';
+            const body = payload.notification?.body || 'لديك إشعار جديد.';
+            notify(title + ': ' + body);
+          });
+          return unsubscribe;
+        }
+      } catch (error) { console.warn('Push setup:', error); }
+    })();
+    return () => { active = false; };
+  }, [uid]);
+
+  const enable = async () => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      const ok = await registerPush(true);
+      if (ok) notify('تم تفعيل إشعارات لَمّة على هذا الجهاز.');
+      else if (Notification.permission === 'denied') notify('الإشعارات محظورة من إعدادات المتصفح. يمكنك السماح بها من إعدادات الموقع.');
+    } catch (error) { notify(error.message || 'تعذّر تفعيل الإشعارات.'); }
+    finally { setBusy(false); }
+  };
+
+  return <button type="button" className="tiny-primary" onClick={enable} disabled={busy || status === 'unsupported'} title="استقبال إشعارات الرسائل والمكالمات">
+    {busy ? 'جارٍ التفعيل...' : status === 'granted' ? 'الإشعارات مفعّلة' : 'تفعيل الإشعارات'}
+  </button>;
 }
 
 function SetupScreen() {
@@ -484,7 +564,9 @@ function PrivateChat({ uid, profile, friend, notify, onClose }) {
     e.preventDefault(); const text = messageText.trim(); if (!text || text.length > 1000 || sending) return; setSending(true);
     try {
       await setDoc(doc(db, 'conversations', conversationId), { participants: [uid, friend.uid].sort(), updatedAt: serverTimestamp(), lastMessage: text, lastSenderUid: uid }, { merge: true });
-      await addDoc(collection(db, 'conversations', conversationId, 'messages'), { fromUid: uid, toUid: friend.uid, text, createdAt: serverTimestamp() }); setMessageText('');
+      await addDoc(collection(db, 'conversations', conversationId, 'messages'), { fromUid: uid, toUid: friend.uid, text, createdAt: serverTimestamp() });
+      sendLammaPush(friend.uid, 'رسالة من ' + profile.displayName, text, 'message');
+      setMessageText('');
     } catch (e2) { notify('تعذّر إرسال الرسالة: ' + (e2.code || e2.message)); } finally { setSending(false); }
   };
   const startCall = (type) => window.dispatchEvent(new CustomEvent('lamma-start-call', { detail: { friend, type } }));
@@ -598,6 +680,7 @@ function CallManager({ uid, profile, notify }) {
         callerUid: uid, calleeUid: friend.uid, callerName: profile.displayName, calleeName: friend.displayName,
         type, status: 'ringing', offer: { type: offer.type, sdp: offer.sdp }, createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
       });
+      sendLammaPush(friend.uid, 'مكالمة واردة من ' + profile.displayName, type === 'video' ? 'مكالمة فيديو واردة' : 'مكالمة صوتية واردة', 'call', { callId: callRef.id });
       /* نبدأ جمع ICE بعد إنشاء سجل المكالمة حتى تُحفظ المرشحات في المسار الصحيح. */
       pc.onicecandidate = async (event) => {
         if (event.candidate) try { await addDoc(collection(db, 'calls', callRef.id, 'callerCandidates'), event.candidate.toJSON()); } catch (e) { console.error(e); }
