@@ -520,3 +520,11 @@ body {
   .dock-label { font-size: 9px; }
   .home-layout { padding-bottom: 100px; }
 }
+
+
+/* Dedicated section pages */
+.section-page-heading { margin: 4px 0 18px; padding: 4px 2px 12px; border-bottom: 1px solid rgba(128,128,128,.16); }
+.section-page-heading h1 { margin: 4px 0 0; font-size: clamp(24px, 6vw, 32px); }
+.home-welcome { padding: 22px; margin-bottom: 18px; }
+.home-welcome h2 { margin-top: 0; }
+.home-layout { min-height: calc(100vh - 90px); padding-bottom: 112px; }
