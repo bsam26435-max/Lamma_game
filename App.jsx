@@ -388,7 +388,7 @@ function HomeView({ uid, profile, notify, onCreate, onJoin }) {
   const join = async (e) => { e.preventDefault(); setBusy(true); setError(''); try { await onJoin(joinCode); } catch (x) { setError(x.message); } finally { setBusy(false); } };
   const pendingInbox = inbox.filter((x) => x.status === 'pending'), pendingOut = friendRequests.filter((x) => x.status === 'pending');
 
-  return <main className="home-layout">
+  return <main id="home-top" className="home-layout">
     <StoryBar uid={uid} profile={profile} friends={friends} notify={notify} />
     <section id="home-rooms" className="hero-card"><div className="hero-copy"><p className="eyebrow">وقت اللمة بدأ</p><h1>اجمع أصحابك،<br /><span>والتحدي علينا!</span></h1><p className="hero-sub">غرف خاصة، رسم وتخمين، اكتشف من الجاسوس، ودردشة مباشرة مع أصحابك.</p><div className="hero-actions"><button className="primary-btn" onClick={create} disabled={busy}>{busy ? 'جارٍ إنشاء الغرفة...' : '＋ أنشئ غرفة'}</button><form className="join-form" onSubmit={join}><input value={joinCode} onChange={(e) => setJoinCode(e.target.value.toUpperCase())} placeholder="كود الغرفة" maxLength={6} dir="ltr" /><button className="secondary-btn" disabled={busy || joinCode.length !== 6}>دخول</button></form></div>{error && <p className="error-text">{error}</p>}</div><div className="hero-art" aria-hidden="true"><div className="orbit orbit-one" /><div className="orbit orbit-two" /><div className="floating-card card-a">⚡ أسرع إجابة</div><div className="floating-card card-b">🏆 نقاط ومنافسة</div><div className="game-token">ل</div><span className="spark spark-a">✦</span><span className="spark spark-b">✧</span></div></section>
     <div className="content-grid">
@@ -412,20 +412,22 @@ function HomeView({ uid, profile, notify, onCreate, onJoin }) {
 
 
 function HomeDock() {
+  const [active, setActive] = useState('home');
   const items = [
-    { id: 'home-stories', sticker: '📸', label: 'الستوري' },
-    { id: 'home-rooms', sticker: '🏠', label: 'الغرف' },
-    { id: 'home-friends', sticker: '👥', label: 'الأصدقاء' },
-    { id: 'home-how', sticker: '🎮', label: 'الألعاب' },
-    { id: 'home-games', sticker: '🛡️', label: 'الأمان' },
+    { id: 'home', target: 'home-top', icon: '⌂', label: 'الرئيسية' },
+    { id: 'rooms', target: 'home-rooms', icon: '▦', label: 'الغرف' },
+    { id: 'friends', target: 'home-friends', icon: '♧', label: 'الأصدقاء' },
+    { id: 'messages', target: 'home-friends', icon: '▤', label: 'الرسائل' },
+    { id: 'calls', target: 'home-friends', icon: '☎', label: 'المكالمات' },
   ];
-  const goTo = (id) => {
-    const target = document.getElementById(id);
+  const goTo = (item) => {
+    setActive(item.id);
+    const target = document.getElementById(item.target);
     if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
-  return <nav className="home-dock" aria-label="التنقل بين أقسام لمة">
-    {items.map((item) => <button key={item.id} type="button" className="dock-item" onClick={() => goTo(item.id)} aria-label={item.label}>
-      <span className="dock-sticker" aria-hidden="true">{item.sticker}</span>
+  return <nav className="home-dock" aria-label="التنقل الرئيسي في لمة">
+    {items.map((item) => <button key={item.id} type="button" className={`dock-item ${active === item.id ? 'active' : ''}`} onClick={() => goTo(item)} aria-current={active === item.id ? 'page' : undefined} aria-label={item.label}>
+      <span className="dock-icon" aria-hidden="true">{item.icon}</span>
       <span className="dock-label">{item.label}</span>
     </button>)}
   </nav>;
