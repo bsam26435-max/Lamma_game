@@ -657,7 +657,7 @@ body {
 .lamma-call-action.decline > span { width: clamp(112px, 32vw, 170px); aspect-ratio: 2.05; border-radius: 999px; background:#ed4143; font-size:34px; transform:rotate(0deg); }
 .lamma-call-action.accept > span { background:#27b96b; }
 .lamma-call-action.selected > span { color:#fff; background:rgba(231,75,83,.82); }
-.lamma-call-incoming-actions { gap: clamp(34px, 12vw, 78px); }
+.lamma-incoming-actions { gap: clamp(34px, 12vw, 78px); }
 .lamma-call-video-stage {
   position: absolute;
   z-index: 0;
