@@ -26,6 +26,11 @@ service cloud.firestore {
     }
 
 
+    // Each account can manage only its own device push token.
+    match /pushTokens/{userId} {
+      allow read, create, update, delete: if signedIn() && request.auth.uid == userId;
+    }
+
     match /stories/{storyId} {
       allow read: if signedIn() && (resource.data.ownerUid == request.auth.uid || areFriends(request.auth.uid, resource.data.ownerUid));
       allow create: if signedIn()
