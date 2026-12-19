@@ -388,47 +388,45 @@ function HomeView({ uid, profile, notify, onCreate, onJoin }) {
   const join = async (e) => { e.preventDefault(); setBusy(true); setError(''); try { await onJoin(joinCode); } catch (x) { setError(x.message); } finally { setBusy(false); } };
   const pendingInbox = inbox.filter((x) => x.status === 'pending'), pendingOut = friendRequests.filter((x) => x.status === 'pending');
 
-  return <main id="home-top" className="home-layout">
-    <StoryBar uid={uid} profile={profile} friends={friends} notify={notify} />
-    <section id="home-rooms" className="hero-card"><div className="hero-copy"><p className="eyebrow">وقت اللمة بدأ</p><h1>اجمع أصحابك،<br /><span>والتحدي علينا!</span></h1><p className="hero-sub">غرف خاصة، رسم وتخمين، اكتشف من الجاسوس، ودردشة مباشرة مع أصحابك.</p><div className="hero-actions"><button className="primary-btn" onClick={create} disabled={busy}>{busy ? 'جارٍ إنشاء الغرفة...' : '＋ أنشئ غرفة'}</button><form className="join-form" onSubmit={join}><input value={joinCode} onChange={(e) => setJoinCode(e.target.value.toUpperCase())} placeholder="كود الغرفة" maxLength={6} dir="ltr" /><button className="secondary-btn" disabled={busy || joinCode.length !== 6}>دخول</button></form></div>{error && <p className="error-text">{error}</p>}</div><div className="hero-art" aria-hidden="true"><div className="orbit orbit-one" /><div className="orbit orbit-two" /><div className="floating-card card-a">⚡ أسرع إجابة</div><div className="floating-card card-b">🏆 نقاط ومنافسة</div><div className="game-token">ل</div><span className="spark spark-a">✦</span><span className="spark spark-b">✧</span></div></section>
-    <div className="content-grid">
-      <section id="home-friends" className="panel friends-panel"><div className="panel-heading"><div><p className="eyebrow">العبوا سوا</p><h2>الأصدقاء <span className="count-pill">{friends.length}</span></h2></div><span className="panel-icon">♧</span></div>
-        <form className="search-form" onSubmit={findFriend}><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="ابحث باسم المستخدم" dir="ltr" /><button className="icon-btn" disabled={searching} aria-label="بحث">⌕</button></form>
-        {searchResult?.error && <p className="inline-message">{searchResult.error}</p>}
-        {searchResult?.user && <div className="search-result"><Avatar name={searchResult.user.displayName} /><div className="friend-details"><b>{searchResult.user.displayName}</b><span dir="ltr">@{searchResult.user.username}</span></div>{searchResult.connected ? <span className="status-chip">صديق</span> : searchResult.incoming?.status === 'pending' ? <span className="status-chip">أرسل لك طلبًا</span> : searchResult.outgoing?.status === 'pending' ? <span className="status-chip">تم الإرسال</span> : <button className="tiny-primary" onClick={sendRequest} disabled={sendingRequest}>＋ إضافة</button>}</div>}
-        <div className="subheading"><span>طلبات الصداقة</span>{pendingInbox.length > 0 && <b>{pendingInbox.length}</b>}</div>
-        {pendingInbox.length === 0 ? <p className="empty-small">لا توجد طلبات جديدة.</p> : pendingInbox.map((r) => <div className="request-row" key={r.id}><div className="avatar mini">{r.fromUsername?.slice(0, 1)?.toUpperCase() || '؟'}</div><div className="friend-details"><b>@{r.fromUsername}</b><span>طلب إضافتك</span></div><button className="tiny-primary" onClick={() => acceptRequest(r)}>قبول</button><button className="tiny-ghost" onClick={() => rejectRequest(r)}>×</button></div>)}
-        <div className="subheading"><span>قائمة أصدقائك</span><span className="live-legend"><i /> متصل الآن</span></div>
-        {friends.length === 0 ? <div className="empty-state"><span>👋</span><p>أضف أصدقاءك باسم المستخدم حتى تتمكنوا من اللعب معًا.</p></div> : friends.map((f) => { const online = f.onlineUntil?.toMillis?.() > Date.now(); return <div className="friend-row" key={f.uid}><Avatar name={f.displayName} online={online} /><div className="friend-details"><b>{f.displayName}</b><span dir="ltr">@{f.username}</span></div><span className={`friend-status ${online ? 'is-online' : ''}`}>{online ? 'متصل' : 'غير متصل'}</span><button className="tiny-primary" onClick={() => setActiveChat(f)}>💬 محادثة</button><button className="tiny-ghost" title="حذف الصديق" onClick={() => removeFriend(f.uid)}>⋯</button></div>; })}
-        {pendingOut.length > 0 && <p className="pending-note">لديك {pendingOut.length} طلب صداقة قيد الانتظار.</p>}
-      </section>
-      <section id="home-how" className="panel how-panel"><div className="panel-heading"><div><p className="eyebrow">ابدأ في ثوانٍ</p><h2>كيف تلعب؟</h2></div><span className="panel-icon">✦</span></div><div className="how-step"><span className="step-number">01</span><div><b>أنشئ غرفة خاصة</b><p>اضغط «أنشئ غرفة» وسيظهر لك كود ورابط دعوة.</p></div></div><div className="how-step"><span className="step-number">02</span><div><b>أرسل الرابط لأصحابك</b><p>يدخل أصدقاؤك بالكود أو الرابط ويظهرون في الغرفة مباشرة.</p></div></div><div className="how-step"><span className="step-number">03</span><div><b>ابدؤوا التحدي</b><p>العبوا معًا، اجمعوا النقاط، وتابعوا الدردشة في نفس الغرفة.</p></div></div><div className="game-info"><span>🎯</span><div><b>ألعاب الأصدقاء</b><p>10 أسئلة متنوعة · حتى 8 لاعبين · 10 نقاط للإجابة الصحيحة</p></div></div></section>
-    </div>
-    <div id="home-games" className="safety-strip"><span>🛡️</span><p>الغرف بالدعوة فقط. لا تشارك بياناتك الشخصية، واستخدم الدردشة مع الأشخاص الذين تعرفهم.</p></div>
-    <HomeDock />
+  const [section, setSection] = useState('home');
+  const startCall = (friend, type) => window.dispatchEvent(new CustomEvent('lamma-start-call', { detail: { friend, type } }));
+  const pageTitle = ({home:'الرئيسية',rooms:'الغرف',friends:'الأصدقاء',messages:'الرسائل',calls:'المكالمات'})[section];
+  return <main className="home-layout">
+    <div className="section-page-heading"><p className="eyebrow">لَمّة · مع أصحابك</p><h1>{pageTitle}</h1></div>
+    {section === 'home' && <><StoryBar uid={uid} profile={profile} friends={friends} notify={notify} />
+      <section className="panel home-welcome"><h2>أهلًا بك في لَمّة، {profile.displayName}</h2><p className="muted">مكانكم للعب والتواصل مع الأصدقاء.</p><button className="primary-btn" onClick={() => setSection('rooms')}>ابدأ من الغرف ←</button></section>
+      <div className="safety-strip"><span>🛡️</span><p>الغرف بالدعوة فقط. لا تشارك بياناتك الشخصية، واستخدم الدردشة مع الأشخاص الذين تعرفهم.</p></div>
+    </>}
+    {section === 'rooms' && <section id="home-rooms" className="hero-card"><div className="hero-copy"><p className="eyebrow">وقت اللمة بدأ</p><h2>اجمع أصحابك،<br /><span>والتحدي علينا!</span></h2><p className="hero-sub">غرف خاصة، رسم وتخمين، اكتشف من الجاسوس، ودردشة مباشرة مع أصحابك.</p><div className="hero-actions"><button className="primary-btn" onClick={create} disabled={busy}>{busy ? 'جارٍ إنشاء الغرفة...' : '＋ أنشئ غرفة'}</button><form className="join-form" onSubmit={join}><input value={joinCode} onChange={(e) => setJoinCode(e.target.value.toUpperCase())} placeholder="كود الغرفة" maxLength={6} dir="ltr" /><button className="secondary-btn" disabled={busy || joinCode.length !== 6}>دخول</button></form></div>{error && <p className="error-text">{error}</p>}</div><div className="hero-art" aria-hidden="true"><div className="orbit orbit-one" /><div className="orbit orbit-two" /><div className="floating-card card-a">⚡ أسرع إجابة</div><div className="floating-card card-b">🏆 نقاط ومنافسة</div><div className="game-token">ل</div><span className="spark spark-a">✦</span><span className="spark spark-b">✧</span></div></section>}
+    {section === 'friends' && <section id="home-friends" className="panel friends-panel"><div className="panel-heading"><div><p className="eyebrow">العبوا سوا</p><h2>الأصدقاء <span className="count-pill">{friends.length}</span></h2></div><span className="panel-icon">♧</span></div>
+      <form className="search-form" onSubmit={findFriend}><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="ابحث باسم المستخدم" dir="ltr" /><button className="icon-btn" disabled={searching} aria-label="بحث">⌕</button></form>
+      {searchResult?.error && <p className="inline-message">{searchResult.error}</p>}
+      {searchResult?.user && <div className="search-result"><Avatar name={searchResult.user.displayName} /><div className="friend-details"><b>{searchResult.user.displayName}</b><span dir="ltr">@{searchResult.user.username}</span></div>{searchResult.connected ? <span className="status-chip">صديق</span> : searchResult.incoming?.status === 'pending' ? <span className="status-chip">أرسل لك طلبًا</span> : searchResult.outgoing?.status === 'pending' ? <span className="status-chip">تم الإرسال</span> : <button className="tiny-primary" onClick={sendRequest} disabled={sendingRequest}>＋ إضافة</button>}</div>}
+      <div className="subheading"><span>طلبات الصداقة</span>{pendingInbox.length > 0 && <b>{pendingInbox.length}</b>}</div>
+      {pendingInbox.length === 0 ? <p className="empty-small">لا توجد طلبات جديدة.</p> : pendingInbox.map((r) => <div className="request-row" key={r.id}><div className="avatar mini">{r.fromUsername?.slice(0, 1)?.toUpperCase() || '؟'}</div><div className="friend-details"><b>@{r.fromUsername}</b><span>طلب إضافتك</span></div><button className="tiny-primary" onClick={() => acceptRequest(r)}>قبول</button><button className="tiny-ghost" onClick={() => rejectRequest(r)}>×</button></div>)}
+      <div className="subheading"><span>قائمة أصدقائك</span><span className="live-legend"><i /> متصل الآن</span></div>
+      {friends.length === 0 ? <div className="empty-state"><span>👋</span><p>أضف أصدقاءك باسم المستخدم حتى تتمكنوا من اللعب معًا.</p></div> : friends.map((f) => { const online = f.onlineUntil?.toMillis?.() > Date.now(); return <div className="friend-row" key={f.uid}><Avatar name={f.displayName} online={online} /><div className="friend-details"><b>{f.displayName}</b><span dir="ltr">@{f.username}</span></div><span className={`friend-status ${online ? 'is-online' : ''}`}>{online ? 'متصل' : 'غير متصل'}</span><button className="tiny-primary" onClick={() => setActiveChat(f)}>💬 محادثة</button><button className="tiny-ghost" title="حذف الصديق" onClick={() => removeFriend(f.uid)}>⋯</button></div>; })}
+      {pendingOut.length > 0 && <p className="pending-note">لديك {pendingOut.length} طلب صداقة قيد الانتظار.</p>}
+    </section>}
+    {section === 'messages' && <section className="panel friends-panel"><div className="panel-heading"><div><p className="eyebrow">تواصل خاص</p><h2>المحادثات</h2></div><span className="panel-icon">▤</span></div>{friends.length===0?<p className="empty-small">أضف أصدقاء أولًا لتبدأ محادثة.</p>:friends.map(f=><div className="friend-row" key={f.uid}><Avatar name={f.displayName} online={f.onlineUntil?.toMillis?.()>Date.now()}/><div className="friend-details"><b>{f.displayName}</b><span dir="ltr">@{f.username}</span></div><button className="tiny-primary" onClick={()=>setActiveChat(f)}>فتح المحادثة</button></div>)}</section>}
+    {section === 'calls' && <section className="panel friends-panel"><div className="panel-heading"><div><p className="eyebrow">اتصال بالأصدقاء</p><h2>المكالمات</h2></div><span className="panel-icon">☎</span></div>{friends.length===0?<p className="empty-small">أضف أصدقاء لتتمكن من الاتصال بهم.</p>:friends.map(f=><div className="friend-row" key={f.uid}><Avatar name={f.displayName} online={f.onlineUntil?.toMillis?.()>Date.now()}/><div className="friend-details"><b>{f.displayName}</b><span>{f.onlineUntil?.toMillis?.()>Date.now()?'متصل الآن':'غير متصل'}</span></div><button className="tiny-primary" onClick={()=>startCall(f,'audio')}>☎ صوتي</button><button className="tiny-ghost" onClick={()=>startCall(f,'video')}>فيديو</button></div>)}</section>}
+    <HomeDock active={section} onChange={setSection} />
     {activeChat && <PrivateChat uid={uid} profile={profile} friend={activeChat} notify={notify} onClose={() => setActiveChat(null)} />}
   </main>;
 }
 
 
-function HomeDock() {
-  const [active, setActive] = useState('home');
+function HomeDock({ active, onChange }) {
   const items = [
-    { id: 'home', target: 'home-top', icon: '⌂', label: 'الرئيسية' },
-    { id: 'rooms', target: 'home-rooms', icon: '▦', label: 'الغرف' },
-    { id: 'friends', target: 'home-friends', icon: '♧', label: 'الأصدقاء' },
-    { id: 'messages', target: 'home-friends', icon: '▤', label: 'الرسائل' },
-    { id: 'calls', target: 'home-friends', icon: '☎', label: 'المكالمات' },
+    { id: 'home', icon: '⌂', label: 'الرئيسية' },
+    { id: 'rooms', icon: '▦', label: 'الغرف' },
+    { id: 'friends', icon: '♧', label: 'الأصدقاء' },
+    { id: 'messages', icon: '▤', label: 'الرسائل' },
+    { id: 'calls', icon: '☎', label: 'المكالمات' },
   ];
-  const goTo = (item) => {
-    setActive(item.id);
-    const target = document.getElementById(item.target);
-    if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  };
   return <nav className="home-dock" aria-label="التنقل الرئيسي في لمة">
-    {items.map((item) => <button key={item.id} type="button" className={`dock-item ${active === item.id ? 'active' : ''}`} onClick={() => goTo(item)} aria-current={active === item.id ? 'page' : undefined} aria-label={item.label}>
-      <span className="dock-icon" aria-hidden="true">{item.icon}</span>
-      <span className="dock-label">{item.label}</span>
+    {items.map((item) => <button key={item.id} type="button" className={`dock-item ${active === item.id ? 'active' : ''}`} onClick={() => onChange(item.id)} aria-current={active === item.id ? 'page' : undefined} aria-label={item.label}>
+      <span className="dock-icon" aria-hidden="true">{item.icon}</span><span className="dock-label">{item.label}</span>
     </button>)}
   </nav>;
 }
