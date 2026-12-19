@@ -205,7 +205,31 @@ function PushNotifications({ uid, notify }) {
       appId: firebaseConfig.appId || '',
     });
     const registration = await navigator.serviceWorker.register('/firebase-messaging-sw.js?' + params.toString(), { scope: '/fcm-push/' });
-    await navigator.serviceWorker.ready;
+    // Wait for this Firebase worker specifically; navigator.serviceWorker.ready may wait
+    // on a different registration that controls the app's root scope.
+    const pushWorker = registration.installing || registration.waiting || registration.active;
+    if (!pushWorker) throw new Error('تعذّر بدء خدمة إشعارات لَمّة. أعد تحميل الصفحة وحاول مرة أخرى.');
+    if (pushWorker.state !== 'activated') {
+      await new Promise((resolve, reject) => {
+        const timeout = setTimeout(() => {
+          pushWorker.removeEventListener('statechange', onStateChange);
+          reject(new Error('استغرق تشغيل خدمة الإشعارات وقتًا طويلًا. أعد تحميل الصفحة وحاول مرة أخرى.'));
+        }, 15000);
+        const onStateChange = () => {
+          if (pushWorker.state === 'activated') {
+            clearTimeout(timeout);
+            pushWorker.removeEventListener('statechange', onStateChange);
+            resolve();
+          } else if (pushWorker.state === 'redundant') {
+            clearTimeout(timeout);
+            pushWorker.removeEventListener('statechange', onStateChange);
+            reject(new Error('تعذّر تثبيت خدمة إشعارات لَمّة. أعد تحميل الصفحة وحاول مرة أخرى.'));
+          }
+        };
+        pushWorker.addEventListener('statechange', onStateChange);
+        onStateChange();
+      });
+    }
     const messaging = getMessaging(app);
     messagingRef.current = messaging;
     const token = await getToken(messaging, { vapidKey: FCM_VAPID_KEY, serviceWorkerRegistration: registration });
