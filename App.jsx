@@ -501,6 +501,23 @@ function PrivateChat({ uid, profile, friend, notify, onClose }) {
   </div>;
 }
 
+function CallGlyph({ name }) {
+  const base = { width: '1em', height: '1em', viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true };
+  const icons = {
+    back: <path d="M15 18 9 12l6-6" />,
+    mic: <><rect x="9" y="2.5" width="6" height="12" rx="3" /><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3.5M9 21.5h6" /></>,
+    micOff: <><path d="M9 9v-3a3 3 0 0 1 5.8-1M15 10v2.5a3 3 0 0 1-5.8 1M5.5 11.5a6.5 6.5 0 0 0 11 4.6M12 18v3.5M9 21.5h6M3 3l18 18" /></>,
+    phone: <path d="M6.6 3.5 9.2 3a1.6 1.6 0 0 1 1.8 1.1l1 3a1.6 1.6 0 0 1-.4 1.7l-1.5 1.4a14.2 14.2 0 0 0 3.7 3.7l1.4-1.5a1.6 1.6 0 0 1 1.7-.4l3 1a1.6 1.6 0 0 1 1.1 1.8l-.5 2.6a2 2 0 0 1-2 1.6A16.5 16.5 0 0 1 4.9 5.5a2 2 0 0 1 1.7-2Z" />,
+    speaker: <><path d="M3 9v6h4l5 4V5L7 9H3Z" /><path d="M16 9a5 5 0 0 1 0 6M18.5 6a9 9 0 0 1 0 12" /></>,
+    speakerOff: <><path d="M3 9v6h4l5 4V5L7 9H3Z" /><path d="m17 9 5 6m0-6-5 6" /></>,
+    camera: <><rect x="3" y="6.5" width="13" height="11" rx="2" /><path d="m16 10 5-3v10l-5-3" /></>,
+    cameraOff: <><rect x="3" y="6.5" width="13" height="11" rx="2" /><path d="m16 10 5-3v10l-5-3M3 3l18 18" /></>,
+    lockPhone: <><path d="M7 3.5a2 2 0 0 1 2-1h2a2 2 0 0 1 2 2v3" /><path d="M6 5v2.5c0 6 4.5 10.5 10.5 10.5H18" /><rect x="15" y="3" width="7" height="7" rx="1.5" /><path d="M17 3V2a1.5 1.5 0 0 1 3 0v1" /></>,
+  };
+  const rotatePhone = name === 'phone' ? { transform: 'rotate(135deg)' } : undefined;
+  return <svg {...base} style={rotatePhone}>{icons[name] || icons.phone}</svg>;
+}
+
 /* مدير المكالمات: WebRTC + Firestore signaling */
 function CallManager({ uid, profile, notify }) {
   const [incoming, setIncoming] = useState(null), [active, setActive] = useState(null), [muted, setMuted] = useState(false), [cameraOff, setCameraOff] = useState(false), [speakerOn, setSpeakerOn] = useState(true), [remoteReady, setRemoteReady] = useState(false);
@@ -643,36 +660,41 @@ function CallManager({ uid, profile, notify }) {
 
   return <>
     {incoming && !active && <div className="lamma-call-screen" dir="rtl">
-      <div className="lamma-call-top"><button type="button" className="lamma-call-back" onClick={rejectCall} aria-label="رفض المكالمة">‹</button><span>لَمّة · مكالمة واردة</span><span className="lamma-call-lock">☎</span></div>
+      <div className="lamma-call-top">
+        <div className="lamma-call-top-leading"><button type="button" className="lamma-call-back" onClick={rejectCall} aria-label="رفض المكالمة"><CallGlyph name="back" /></button><span className="lamma-call-lock" aria-label="اتصال آمن"><CallGlyph name="lockPhone" /></span></div>
+        <span className="lamma-call-top-label">لَمّة · مكالمة واردة</span>
+      </div>
       <div className="lamma-call-center">
-        <div className="lamma-call-avatar-wrap"><span className="lamma-call-orbit orbit-a"/><span className="lamma-call-orbit orbit-b"/><span className="lamma-call-avatar">{(peerName || 'ص').trim().slice(0,1)}</span></div>
+        <div className="lamma-call-avatar-wrap"><span className="lamma-call-orbit orbit-a"/><span className="lamma-call-orbit orbit-b"/><span className="lamma-call-orbit orbit-c"/><span className="lamma-call-avatar">{(peerName || 'ص').trim().slice(0,1)}</span></div>
         <h1>{peerName}</h1><p>{incoming.type === 'video' ? 'مكالمة فيديو واردة' : 'مكالمة صوتية واردة'}</p>
         <span className="lamma-call-state">يتصل بك الآن...</span>
       </div>
       <div className="lamma-call-actions lamma-incoming-actions">
-        <button type="button" className="lamma-call-action decline" onClick={rejectCall}><span>×</span><small>رفض</small></button>
-        <button type="button" className="lamma-call-action accept" onClick={acceptCall}><span>☎</span><small>قبول</small></button>
+        <button type="button" className="lamma-call-action decline" onClick={rejectCall}><span><CallGlyph name="phone" /></span><small>رفض</small></button>
+        <button type="button" className="lamma-call-action accept" onClick={acceptCall}><span><CallGlyph name="phone" /></span><small>قبول</small></button>
       </div>
     </div>}
     {active && <div className="lamma-call-screen" dir="rtl">
-      <div className="lamma-call-top"><button type="button" className="lamma-call-back" onClick={endCall} aria-label="إنهاء والعودة">‹</button><span>{active.type === 'video' ? 'مكالمة فيديو' : 'مكالمة صوتية'}</span><span className="lamma-call-lock">☎</span></div>
+      <div className="lamma-call-top">
+        <div className="lamma-call-top-leading"><button type="button" className="lamma-call-back" onClick={endCall} aria-label="إنهاء والعودة"><CallGlyph name="back" /></button><span className="lamma-call-lock" aria-label="اتصال آمن"><CallGlyph name="lockPhone" /></span></div>
+        <span className="lamma-call-top-label">{active.type === 'video' ? 'مكالمة فيديو' : 'مكالمة صوتية'}</span>
+      </div>
       {active.type === 'video' && <div className="lamma-call-video-stage">
         <video ref={remoteVideoRef} autoPlay playsInline className="lamma-call-remote-video"/>
         <video ref={localVideoRef} autoPlay muted playsInline className="lamma-call-local-video"/>
         {!remoteReady && <div className="lamma-call-video-placeholder"><span className="lamma-call-avatar">{(peerName || 'ص').trim().slice(0,1)}</span></div>}
       </div>}
       <div className={`lamma-call-center ${active.type === 'video' ? 'video-call-center' : ''}`}>
-        {active.type === 'audio' && <div className="lamma-call-avatar-wrap"><span className="lamma-call-orbit orbit-a"/><span className="lamma-call-orbit orbit-b"/><span className="lamma-call-avatar">{(peerName || 'ص').trim().slice(0,1)}</span></div>}
+        {active.type === 'audio' && <div className="lamma-call-avatar-wrap"><span className="lamma-call-orbit orbit-a"/><span className="lamma-call-orbit orbit-b"/><span className="lamma-call-orbit orbit-c"/><span className="lamma-call-avatar">{(peerName || 'ص').trim().slice(0,1)}</span></div>}
         <h1>{peerName}</h1>
-        <p>{active.type === 'video' ? 'مكالمة فيديو' : 'مكالمة صوتية'}</p>
-        <span className="lamma-call-state">{callStatus}</span>
+        <p>{callStatus || (active.type === 'video' ? 'مكالمة فيديو' : 'مكالمة صوتية')}</p>
       </div>
       <audio ref={audioRef} autoPlay />
-      <div className="lamma-call-actions">
-        <button type="button" className={`lamma-call-action ${muted ? 'selected' : ''}`} onClick={toggleMute}><span>{muted ? '×' : '♩'}</span><small>{muted ? 'تشغيل الميكروفون' : 'كتم الميكروفون'}</small></button>
-        <button type="button" className="lamma-call-action end" onClick={endCall}><span>☎</span><small>إنهاء المكالمة</small></button>
-        <button type="button" className={`lamma-call-action ${!speakerOn ? 'selected' : ''}`} onClick={toggleSpeaker}><span>◖))</span><small>{speakerOn ? 'مكبر الصوت' : 'إلغاء كتم الصوت'}</small></button>
-        {active.type === 'video' && <button type="button" className={`lamma-call-action camera ${cameraOff ? 'selected' : ''}`} onClick={toggleCamera}><span>▣</span><small>{cameraOff ? 'تشغيل الكاميرا' : 'إيقاف الكاميرا'}</small></button>}
+      <div className={`lamma-call-actions ${active.type === 'video' ? 'video-call-actions' : ''}`}>
+        <button type="button" className={`lamma-call-action ${muted ? 'selected' : ''}`} onClick={toggleMute} aria-label={muted ? 'تشغيل الميكروفون' : 'كتم الميكروفون'}><span><CallGlyph name={muted ? 'micOff' : 'mic'} /></span><small>{muted ? 'تشغيل الميكروفون' : 'كتم الميكروفون'}</small></button>
+        <button type="button" className="lamma-call-action end" onClick={endCall} aria-label="إنهاء المكالمة"><span><CallGlyph name="phone" /></span><small>إنهاء المكالمة</small></button>
+        <button type="button" className={`lamma-call-action ${!speakerOn ? 'selected' : ''}`} onClick={toggleSpeaker} aria-label={speakerOn ? 'إيقاف مكبر الصوت' : 'تشغيل مكبر الصوت'}><span><CallGlyph name={speakerOn ? 'speaker' : 'speakerOff'} /></span><small>{speakerOn ? 'مكبر الصوت' : 'تشغيل مكبر الصوت'}</small></button>
+        {active.type === 'video' && <button type="button" className={`lamma-call-action camera ${cameraOff ? 'selected' : ''}`} onClick={toggleCamera} aria-label={cameraOff ? 'تشغيل الكاميرا' : 'إيقاف الكاميرا'}><span><CallGlyph name={cameraOff ? 'cameraOff' : 'camera'} /></span><small>{cameraOff ? 'تشغيل الكاميرا' : 'إيقاف الكاميرا'}</small></button>}
       </div>
     </div>}
   </>;
