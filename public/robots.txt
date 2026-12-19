@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://lamma-game-488.pages.dev/sitemap.xml
