@@ -509,7 +509,7 @@ function CallManager({ uid, profile, notify }) {
     callUnsubsRef.current.forEach((u) => { try { u(); } catch {} }); callUnsubsRef.current = [];
     if (peerRef.current) { try { peerRef.current.ontrack = null; peerRef.current.onicecandidate = null; peerRef.current.close(); } catch {} peerRef.current = null; }
     if (localStreamRef.current) { localStreamRef.current.getTracks().forEach((t) => t.stop()); localStreamRef.current = null; }
-    remoteStreamRef.current = null; setRemoteReady(false); setActive(null); setIncoming(null); setMuted(false); setCameraOff(false);
+    remoteStreamRef.current = null; setRemoteReady(false); setActive(null); setIncoming(null); setMuted(false); setCameraOff(false); setSpeakerOn(true);
   };
   useEffect(() => {
     if (!incoming || active) return;
