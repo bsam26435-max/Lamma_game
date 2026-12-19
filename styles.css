@@ -396,3 +396,17 @@ body {
   .how-step { padding: 13px 0; }
   .safety-strip { font-size: 9px; }
 }
+
+
+/* Make the room join action clearly visible on the light join bar */
+.join-form { background:#fff !important; border:1px solid #e5dcf7 !important; box-shadow:0 3px 12px rgba(67,39,120,.08); }
+.join-form .secondary-btn {
+  color:#fff !important;
+  background:linear-gradient(135deg,#7541df,#9a55ed) !important;
+  border:0 !important;
+  opacity:1 !important;
+  min-width:76px;
+  font-weight:800;
+  box-shadow:0 4px 12px rgba(117,65,223,.25);
+}
+.join-form .secondary-btn:disabled { color:#fff !important; background:#8b75bb !important; opacity:.82 !important; }
