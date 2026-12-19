@@ -216,21 +216,21 @@ function PushNotifications({ uid, notify }) {
   };
 
   useEffect(() => {
-    let active = true;
+    let cancelled = false;
+    let unsubscribe = null;
     (async () => {
       try {
         if (typeof Notification !== 'undefined' && Notification.permission === 'granted') await registerPush(false);
-        if (active && messagingRef.current) {
-          const unsubscribe = onMessage(messagingRef.current, (payload) => {
+        if (!cancelled && messagingRef.current) {
+          unsubscribe = onMessage(messagingRef.current, (payload) => {
             const title = payload.notification?.title || 'لَمّة';
             const body = payload.notification?.body || 'لديك إشعار جديد.';
             notify(title + ': ' + body);
           });
-          return unsubscribe;
         }
       } catch (error) { console.warn('Push setup:', error); }
     })();
-    return () => { active = false; };
+    return () => { cancelled = true; if (unsubscribe) unsubscribe(); };
   }, [uid]);
 
   const enable = async () => {
