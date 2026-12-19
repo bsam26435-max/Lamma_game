@@ -33,7 +33,7 @@ export const firebaseConfigured = Object.values(firebaseConfig).every(
   (value) => typeof value === 'string' && value.length > 5 && !value.startsWith('YOUR_'),
 );
 
-let app = null;
+export let app = null;
 export let auth = null;
 export let db = null;
 
@@ -44,6 +44,7 @@ if (firebaseConfigured) {
 }
 
 export {
+  firebaseConfig,
   onAuthStateChanged,
   signInAnonymously,
   signOut,
