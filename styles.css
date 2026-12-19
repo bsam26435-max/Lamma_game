@@ -410,3 +410,50 @@ body {
   box-shadow:0 4px 12px rgba(117,65,223,.25);
 }
 .join-form .secondary-btn:disabled { color:#fff !important; background:#8b75bb !important; opacity:.82 !important; }
+
+
+/* Decorative section stickers */
+.section-sticker {
+  display: inline-grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  flex: 0 0 46px;
+  border-radius: 15px;
+  font-size: 25px;
+  line-height: 1;
+  background: linear-gradient(145deg, #f0e8ff, #ffe8f2);
+  box-shadow: 0 7px 16px rgba(93, 57, 150, .12);
+  border: 1px solid rgba(126, 84, 190, .12);
+}
+.panel-icon.section-sticker {
+  color: inherit;
+  width: 48px;
+  height: 48px;
+  border-radius: 16px;
+  background: linear-gradient(145deg, #f0e8ff, #ffe8f2);
+  border: 1px solid rgba(126, 84, 190, .12);
+}
+.story-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+.game-info > .section-sticker {
+  width: 42px;
+  height: 42px;
+  flex-basis: 42px;
+  border-radius: 14px;
+  background: linear-gradient(145deg, #fff0d8, #ffe2ef);
+}
+.safety-strip > .section-sticker {
+  width: 38px;
+  height: 38px;
+  flex-basis: 38px;
+  border-radius: 13px;
+  background: linear-gradient(145deg, #e5f9dc, #dff7f2);
+}
+@media (max-width: 720px) {
+  .section-sticker { width: 42px; height: 42px; flex-basis: 42px; font-size: 23px; }
+  .panel-icon.section-sticker { width: 43px; height: 43px; }
+}
