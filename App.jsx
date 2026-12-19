@@ -12,6 +12,32 @@ const makeRoomCode = () => Array.from({ length: 6 }, () => CODE_CHARS[Math.floor
 const cleanUsername = (value) => value.trim().toLowerCase().replace(/^@/, '');
 const timeLabel = (timestamp) => timestamp?.toDate ? timestamp.toDate().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }) : 'الآن';
 
+/* نغمات لَمّة: نغمة قصيرة للإشعارات ورنين متكرر للمكالمات */
+let lammaAudioContext = null;
+function playLammaSound(kind = 'notification') {
+  try {
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContextClass) return;
+    lammaAudioContext ||= new AudioContextClass();
+    if (lammaAudioContext.state === 'suspended') lammaAudioContext.resume().catch(() => {});
+    const ctx = lammaAudioContext;
+    const now = ctx.currentTime;
+    const notes = kind === 'ring' ? [660, 880, 660] : [880, 1175];
+    notes.forEach((frequency, index) => {
+      const start = now + index * (kind === 'ring' ? 0.22 : 0.12);
+      const oscillator = ctx.createOscillator();
+      const gain = ctx.createGain();
+      oscillator.type = 'sine';
+      oscillator.frequency.setValueAtTime(frequency, start);
+      gain.gain.setValueAtTime(0.0001, start);
+      gain.gain.exponentialRampToValueAtTime(kind === 'ring' ? 0.12 : 0.075, start + 0.025);
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + (kind === 'ring' ? 0.18 : 0.11));
+      oscillator.connect(gain); gain.connect(ctx.destination);
+      oscillator.start(start); oscillator.stop(start + (kind === 'ring' ? 0.2 : 0.13));
+    });
+  } catch (error) { console.warn('Lamma sound unavailable:', error); }
+}
+
 function App() {
   const [boot, setBoot] = useState('loading');
   const [user, setUser] = useState(null);
@@ -22,10 +48,23 @@ function App() {
   const [toast, setToast] = useState('');
   const toastTimer = useRef(null);
   const notify = (message) => {
+    playLammaSound('notification');
     setToast(message);
     if (toastTimer.current) window.clearTimeout(toastTimer.current);
     toastTimer.current = window.setTimeout(() => setToast(''), 3200);
   };
+
+  useEffect(() => {
+    const unlockAudio = () => {
+      if (lammaAudioContext?.state === 'suspended') lammaAudioContext.resume().catch(() => {});
+    };
+    window.addEventListener('pointerdown', unlockAudio, { once: true });
+    window.addEventListener('keydown', unlockAudio, { once: true });
+    return () => {
+      window.removeEventListener('pointerdown', unlockAudio);
+      window.removeEventListener('keydown', unlockAudio);
+    };
+  }, []);
 
   useEffect(() => {
     if (!firebaseConfigured) return;
@@ -472,6 +511,20 @@ function CallManager({ uid, profile, notify }) {
     if (localStreamRef.current) { localStreamRef.current.getTracks().forEach((t) => t.stop()); localStreamRef.current = null; }
     remoteStreamRef.current = null; setRemoteReady(false); setActive(null); setIncoming(null); setMuted(false); setCameraOff(false);
   };
+  useEffect(() => {
+    if (!incoming || active) return;
+    playLammaSound('ring');
+    const timer = window.setInterval(() => playLammaSound('ring'), 1900);
+    return () => window.clearInterval(timer);
+  }, [incoming?.id, active?.id]);
+
+  useEffect(() => {
+    if (active?.direction !== 'outgoing' || active?.status !== 'ringing') return;
+    playLammaSound('ring');
+    const timer = window.setInterval(() => playLammaSound('ring'), 1900);
+    return () => window.clearInterval(timer);
+  }, [active?.id, active?.direction, active?.status]);
+
   useEffect(() => {
     const q = query(collection(db, 'calls'), where('calleeUid', '==', uid));
     const unsub = onSnapshot(q, (snap) => {
