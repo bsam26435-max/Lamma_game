@@ -1073,41 +1073,102 @@ function CallManager({ uid, profile, notify }) {
   const flipCamera = async () => {
     const stream = localStreamRef.current;
     const oldTrack = stream?.getVideoTracks?.()[0];
-    if (!stream || !oldTrack || !navigator.mediaDevices?.getUserMedia) { notify('الكاميرا غير جاهزة للتبديل الآن.'); return; }
-    const reportedFacing = oldTrack.getSettings?.().facingMode;
-    const currentFacing = reportedFacing || cameraFacingRef.current || 'user';
+    if (!stream || !oldTrack || !navigator.mediaDevices?.getUserMedia) {
+      notify('الكاميرا غير جاهزة للتبديل الآن.');
+      return;
+    }
+
+    const oldSettings = oldTrack.getSettings?.() || {};
+    const oldDeviceId = oldSettings.deviceId || '';
+    const currentFacing = oldSettings.facingMode || cameraFacingRef.current || '';
     const nextFacing = currentFacing === 'environment' ? 'user' : 'environment';
     let nextTrack = null;
+    let cameraStream = null;
+
     try {
-      let cameraStream;
+      // أولاً: اطلب الكاميرا المقابلة مباشرةً من المتصفح.
       try {
-        cameraStream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { exact: nextFacing } } });
+        cameraStream = await navigator.mediaDevices.getUserMedia({
+          audio: false,
+          video: { facingMode: { exact: nextFacing } },
+        });
+        nextTrack = cameraStream.getVideoTracks()[0] || null;
+        const selectedId = nextTrack?.getSettings?.().deviceId || '';
+        if (!nextTrack || (oldDeviceId && selectedId && selectedId === oldDeviceId)) {
+          cameraStream.getTracks().forEach((track) => track.stop());
+          cameraStream = null;
+          nextTrack = null;
+        }
       } catch {
-        const devices = await navigator.mediaDevices.enumerateDevices?.() || [];
-        const oldDeviceId = oldTrack.getSettings?.().deviceId;
-        const otherCamera = devices.find((device) => device.kind === 'videoinput' && device.deviceId && device.deviceId !== oldDeviceId);
-        if (otherCamera) {
-          cameraStream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { deviceId: { exact: otherCamera.deviceId } } });
-        } else {
-          cameraStream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: nextFacing } } });
+        cameraStream = null;
+        nextTrack = null;
+      }
+
+      // إذا لم يستطع المتصفح اختيار الاتجاه، اختر كاميرا مختلفة بالمعرّف.
+      if (!nextTrack) {
+        const devices = await navigator.mediaDevices.enumerateDevices();
+        const cameras = devices.filter((device) => device.kind === 'videoinput' && device.deviceId);
+        const otherCameras = cameras.filter((device) => !oldDeviceId || device.deviceId !== oldDeviceId);
+        const labelMatches = otherCameras.filter((device) => {
+          const label = (device.label || '').toLowerCase();
+          return nextFacing === 'environment'
+            ? /back|rear|environment|خلف|رئيسية/.test(label)
+            : /front|user|ع前|前置|أمامي|امامية|أمامية/.test(label);
+        });
+        const candidates = [...labelMatches, ...otherCameras.filter((device) => !labelMatches.includes(device))];
+
+        for (const device of candidates) {
+          try {
+            const candidateStream = await navigator.mediaDevices.getUserMedia({
+              audio: false,
+              video: { deviceId: { exact: device.deviceId } },
+            });
+            const candidateTrack = candidateStream.getVideoTracks()[0];
+            if (!candidateTrack) {
+              candidateStream.getTracks().forEach((track) => track.stop());
+              continue;
+            }
+            const candidateId = candidateTrack.getSettings?.().deviceId || '';
+            if (oldDeviceId && candidateId && candidateId === oldDeviceId) {
+              candidateStream.getTracks().forEach((track) => track.stop());
+              continue;
+            }
+            cameraStream = candidateStream;
+            nextTrack = candidateTrack;
+            break;
+          } catch {}
         }
       }
-      nextTrack = cameraStream.getVideoTracks()[0];
-      if (!nextTrack) throw new Error('لم يتم العثور على كاميرا أخرى.');
-      const sender = peerRef.current?.getSenders?.().find((item) => item.track?.kind === 'video');
-      if (sender) await sender.replaceTrack(nextTrack);
+
+      if (!nextTrack || !cameraStream) {
+        throw new Error('لم أتمكن من العثور على كاميرا أخرى. تأكد أن الهاتف يحتوي على كاميرتين.');
+      }
+
+      const sender = peerRef.current?.getSenders?.().find((item) => item.track?.kind === 'video')
+        || peerRef.current?.getTransceivers?.().find((item) => item.receiver?.track?.kind === 'video')?.sender;
+      if (!sender) throw new Error('تعذّر العثور على مسار الفيديو في المكالمة.');
+
+      // بدّل مسار الإرسال أولاً حتى يرى الطرف الآخر الكاميرا الجديدة.
+      await sender.replaceTrack(nextTrack);
       stream.removeTrack(oldTrack);
       stream.addTrack(nextTrack);
       oldTrack.stop();
-      cameraFacingRef.current = nextFacing;
+
+      const actualFacing = nextTrack.getSettings?.().facingMode;
+      cameraFacingRef.current = actualFacing || nextFacing;
       if (localVideoRef.current) {
         localVideoRef.current.srcObject = stream;
-        await localVideoRef.current.play?.().catch(() => {});
+        try { await localVideoRef.current.play(); } catch {}
       }
       setCameraOff(false);
     } catch (e) {
-      nextTrack?.stop();
-      notify(e.name === 'NotAllowedError' ? 'اسمح للمتصفح باستخدام الكاميرا.' : (e.message || 'تعذّر قلب الكاميرا. تأكد من وجود كاميرا أخرى.'));
+      if (nextTrack && nextTrack !== oldTrack) nextTrack.stop();
+      if (cameraStream) cameraStream.getTracks().forEach((track) => {
+        if (track !== nextTrack) track.stop();
+      });
+      notify(e.name === 'NotAllowedError'
+        ? 'اسمح للمتصفح باستخدام الكاميرا.'
+        : (e.message || 'تعذّر قلب الكاميرا. حاول مرة أخرى.'));
     }
   };
 
