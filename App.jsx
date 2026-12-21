@@ -757,6 +757,48 @@ function SettingsView({ profile, uid, notify, onProfileUpdate, theme, onThemeCha
     <div className="settings-about"><span className="settings-about-mark">ل</span><div><b>لَمّة</b><small>مساحة تجمع الأصدقاء</small></div><span className="settings-about-version">LAMMA</span></div>
   </section>;
 }
+/* مشغل المقاطع الصوتية بتصميم قريب من واتساب */
+function VoiceMessagePlayer({ message }) {
+  const audioRef = useRef(null);
+  const [playing, setPlaying] = useState(false);
+  const [current, setCurrent] = useState(0);
+  const [duration, setDuration] = useState(Number(message.audioDuration) || 0);
+  const format = (value) => {
+    const n = Math.max(0, Math.floor(Number(value) || 0));
+    return Math.floor(n / 60) + ':' + String(n % 60).padStart(2, '0');
+  };
+  const toggle = async () => {
+    const audio = audioRef.current;
+    if (!audio) return;
+    if (audio.paused) {
+      try { await audio.play(); setPlaying(true); } catch { setPlaying(false); }
+    } else { audio.pause(); setPlaying(false); }
+  };
+  const seek = (event) => {
+    const audio = audioRef.current;
+    if (!audio || !Number.isFinite(audio.duration)) return;
+    const next = Number(event.target.value);
+    audio.currentTime = next;
+    setCurrent(next);
+  };
+  const progress = duration > 0 ? Math.min(100, current / duration * 100) : 0;
+  return <div className="private-audio-message">
+    <audio ref={audioRef} src={message.audioUrl} preload="metadata"
+      onLoadedMetadata={(event) => { if (Number.isFinite(event.currentTarget.duration)) setDuration(event.currentTarget.duration); }}
+      onTimeUpdate={(event) => setCurrent(event.currentTarget.currentTime)}
+      onEnded={() => { setPlaying(false); setCurrent(0); if (audioRef.current) audioRef.current.currentTime = 0; }}
+      onPause={() => setPlaying(false)} onPlay={() => setPlaying(true)} />
+    <button type="button" className="private-audio-play" onClick={toggle} aria-label={playing ? 'إيقاف المقطع الصوتي مؤقتًا' : 'تشغيل المقطع الصوتي'}>
+      {playing ? 'Ⅱ' : '▶'}
+    </button>
+    <div className="private-audio-track">
+      <div className="private-audio-wave" aria-hidden="true">{Array.from({length:36},(_,i)=><i key={i} style={{height:(8+((i*19+13)%27))+'px',opacity:(i/36*100)<=progress?1:.55}} />)}</div>
+      <input className="private-audio-seek" type="range" min="0" max={duration || 1} step="0.1" value={Math.min(current,duration || 1)} onChange={seek} aria-label="موضع المقطع الصوتي" />
+      <div className="private-audio-meta"><span>{format(playing ? current : duration)}</span><span>🎙 مقطع صوتي</span></div>
+    </div>
+  </div>;
+}
+
 /* نافذة المحادثة الخاصة مع أزرار الاتصال */
 function PrivateChat({ uid, profile, friend, notify, onClose }) {
   const [messages, setMessages] = useState([]), [messageText, setMessageText] = useState(''), [sending, setSending] = useState(false);
@@ -863,11 +905,7 @@ function PrivateChat({ uid, profile, friend, notify, onClose }) {
         {messages.length === 0 ? <div className="private-chat-empty"><span>💬</span><p>ابدأ محادثة خاصة مع {friend.displayName}.</p></div> : messages.map((m) => {
           const mine = m.fromUid === uid;
           return <div key={m.id} className={`private-chat-bubble ${mine ? 'mine' : 'theirs'}`}>
-            {m.type === 'audio' && m.audioUrl ? <div className="private-audio-message">
-              <b>🎙 مقطع صوتي · {m.audioDuration || 0} ث</b>
-              <div className="private-audio-player"><span className="private-audio-wave" aria-hidden="true">{Array.from({length:28},(_,i)=><i key={i} style={{height:(7+((i*17+11)%25))+'px'}} />)}</span></div>
-              <audio controls preload="none" src={m.audioUrl} />
-            </div> : <p>{m.text}</p>}
+            {m.type === 'audio' && m.audioUrl ? <VoiceMessagePlayer message={m} /> : <p>{m.text}</p>}
             <time>{timeLabel(m.createdAt)}</time>
           </div>;
         })}
