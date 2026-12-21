@@ -54,6 +54,7 @@ function playLammaSound(kind = 'notification') {
 }
 
 function App() {
+  const [theme, setTheme] = useState(() => { try { return localStorage.getItem('lamma-theme') === 'dark' ? 'dark' : 'light'; } catch { return 'light'; } });
   const [boot, setBoot] = useState('loading');
   const [user, setUser] = useState(null);
   const [profile, setProfile] = useState(null);
@@ -68,6 +69,12 @@ function App() {
     if (toastTimer.current) window.clearTimeout(toastTimer.current);
     toastTimer.current = window.setTimeout(() => setToast(''), 3200);
   };
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    document.documentElement.style.colorScheme = theme;
+    try { localStorage.setItem('lamma-theme', theme); } catch {}
+  }, [theme]);
 
   useEffect(() => {
     const unlockAudio = () => {
@@ -170,14 +177,14 @@ function App() {
   if (boot === 'error') return <ErrorScreen message={bootError} />;
   if (!profile) return <ProfileSetup onSubmit={finishProfile} />;
 
-  return <div className="app-shell">
+  return <div className="app-shell" data-theme={theme}>
     <header className="topbar">
       <button className="brand" onClick={() => { setPage('home'); setRoomCode(''); window.history.replaceState({}, '', window.location.pathname); }} aria-label="العودة للرئيسية"><span className="brand-mark">ل</span><span>لَمّة</span></button>
       <div className="topbar-right"><Avatar name={profile.displayName} photoUrl={profile.profilePhotoUrl} /><PushNotifications uid={user.uid} notify={notify} /><span className="online-dot" /><span className="top-user">{profile.displayName}</span><span className="top-handle">@{profile.username}</span></div>
     </header>
     {page === 'room' && roomCode
       ? <RoomView key={roomCode} code={roomCode} uid={user.uid} profile={profile} notify={notify} onLeave={() => { setPage('home'); setRoomCode(''); window.history.replaceState({}, '', window.location.pathname); }} />
-      : <HomeView uid={user.uid} profile={profile} notify={notify} onProfileUpdate={(next) => setProfile((old) => ({ ...old, ...next }))} onCreate={createRoom} onJoin={enterRoom} />}
+      : <HomeView uid={user.uid} profile={profile} notify={notify} theme={theme} onThemeChange={setTheme} onProfileUpdate={(next) => setProfile((old) => ({ ...old, ...next }))} onCreate={createRoom} onJoin={enterRoom} />}
     <CallManager uid={user.uid} profile={profile} notify={notify} />
     {toast && <div className="toast" role="status">{toast}</div>}
     <footer className="site-footer">لَمّة · العبوا باحترام، وخلي التحديات آمنة وممتعة للجميع.</footer>
@@ -467,7 +474,7 @@ function StoryBar({ uid, profile, friends, notify }) {
   </>;
 }
 
-function HomeView({ uid, profile, notify, onProfileUpdate, onCreate, onJoin }) {
+function HomeView({ uid, profile, notify, onProfileUpdate, onCreate, onJoin, theme, onThemeChange }) {
   const [joinCode, setJoinCode] = useState(''), [busy, setBusy] = useState(false), [error, setError] = useState('');
   const [search, setSearch] = useState(''), [searching, setSearching] = useState(false), [searchResult, setSearchResult] = useState(null);
   const [friendRequests, setFriendRequests] = useState([]), [inbox, setInbox] = useState([]), [friends, setFriends] = useState([]);
@@ -552,7 +559,7 @@ function HomeView({ uid, profile, notify, onProfileUpdate, onCreate, onJoin }) {
       {pendingOut.length > 0 && <p className="pending-note">لديك {pendingOut.length} طلب صداقة قيد الانتظار.</p>}
     </section>}
     {section === 'messages' && <section className="panel friends-panel"><div className="panel-heading"><div><p className="eyebrow">تواصل خاص</p><h2>المحادثات</h2></div><span className="panel-icon">▤</span></div>{friends.length===0?<p className="empty-small">أضف أصدقاء أولًا لتبدأ محادثة.</p>:friends.map(f=><div className="friend-row" key={f.uid}><Avatar name={f.displayName} online={f.onlineUntil?.toMillis?.()>Date.now()} photoUrl={f.profilePhotoUrl}/><div className="friend-details"><b>{f.displayName}</b><span dir="ltr">@{f.username}</span></div><button className="tiny-primary" onClick={()=>setActiveChat(f)}>فتح المحادثة</button></div>)}</section>}
-    {section === 'settings' && <SettingsView profile={profile} uid={uid} notify={notify} onProfileUpdate={onProfileUpdate} />}
+    {section === 'settings' && <SettingsView profile={profile} uid={uid} notify={notify} onProfileUpdate={onProfileUpdate} theme={theme} onThemeChange={onThemeChange} />}
     {section === 'calls' && <section className="panel friends-panel"><div className="panel-heading"><div><p className="eyebrow">اتصال بالأصدقاء</p><h2>المكالمات</h2></div><span className="panel-icon">☎</span></div>{friends.length===0?<p className="empty-small">أضف أصدقاء لتتمكن من الاتصال بهم.</p>:friends.map(f=><div className="friend-row" key={f.uid}><Avatar name={f.displayName} online={f.onlineUntil?.toMillis?.()>Date.now()}/><div className="friend-details"><b>{f.displayName}</b><span>{f.onlineUntil?.toMillis?.()>Date.now()?'متصل الآن':'غير متصل'}</span></div><button className="tiny-primary" onClick={()=>startCall(f,'audio')}>☎ صوتي</button><button className="tiny-ghost" onClick={()=>startCall(f,'video')}>فيديو</button></div>)}</section>}
     <HomeDock active={section} onChange={setSection} />
     {activeChat && <PrivateChat uid={uid} profile={profile} friend={activeChat} notify={notify} onClose={() => setActiveChat(null)} />}
@@ -576,7 +583,7 @@ function HomeDock({ active, onChange }) {
   </nav>;
 }
 
-function SettingsView({ profile, uid, notify, onProfileUpdate }) {
+function SettingsView({ profile, uid, notify, onProfileUpdate, theme, onThemeChange }) {
   const [bio, setBio] = useState(profile.bio || '');
   const [editingBio, setEditingBio] = useState(false);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
@@ -633,6 +640,7 @@ function SettingsView({ profile, uid, notify, onProfileUpdate }) {
       <div className="settings-row"><span className="settings-icon">＠</span><span className="settings-row-copy"><b>اسم المستخدم</b><small dir="ltr">@{profile.username}</small></span></div>
       <div className="settings-row"><span className="settings-icon">✎</span><span className="settings-row-copy"><b>النبذة الشخصية</b>{editingBio ? <input className="settings-bio-input" value={bio} maxLength={80} onChange={e=>setBio(e.target.value)} placeholder="اكتب نبذة قصيرة عنك"/> : <small>{bio || 'أضف نبذة قصيرة عنك'}</small>}</span><button className="settings-action" onClick={editingBio ? saveBio : ()=>setEditingBio(true)}>{editingBio ? 'حفظ' : 'تعديل'}</button></div>
     </section>
+    <section className="settings-group"><div className="settings-group-head"><span>المظهر</span><i>APPEARANCE</i></div><div className="settings-row"><span className="settings-icon">◐</span><span className="settings-row-copy"><b>الوضع الليلي والعادي</b><small>اختر شكل لَمّة واحفظ تفضيلك على هذا الجهاز.</small></span><div className="theme-choice" role="group" aria-label="اختيار المظهر"><button type="button" className={theme === 'light' ? 'selected' : ''} aria-pressed={theme === 'light'} onClick={() => onThemeChange?.('light')}>☀ عادي</button><button type="button" className={theme === 'dark' ? 'selected' : ''} aria-pressed={theme === 'dark'} onClick={() => onThemeChange?.('dark')}>☾ ليلي</button></div></div></section>
     <section className="settings-group"><div className="settings-group-head"><span>الخصوصية والأمان</span><i>PRIVACY</i></div><div className="settings-row"><span className="settings-icon">⌑</span><span className="settings-row-copy"><b>حماية معلوماتك</b><small>لا تشارك بياناتك الشخصية داخل الدردشة.</small></span></div></section>
     <section className="settings-group"><div className="settings-group-head"><span>الإشعارات</span><i>NOTIFICATIONS</i></div><div className="settings-row"><span className="settings-icon">⌁</span><span className="settings-row-copy"><b>إشعارات الرسائل والمكالمات</b><small>يمكنك تفعيل الإشعارات من زر أعلى الصفحة.</small></span></div></section>
     <div className="settings-about"><span className="settings-about-mark">ل</span><div><b>لَمّة</b><small>مساحة تجمع الأصدقاء</small></div><span className="settings-about-version">LAMMA</span></div>
