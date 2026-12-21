@@ -533,7 +533,7 @@ function HomeView({ uid, profile, notify, onCreate, onJoin }) {
 
   const [section, setSection] = useState('home');
   const startCall = (friend, type) => window.dispatchEvent(new CustomEvent('lamma-start-call', { detail: { friend, type } }));
-  const pageTitle = ({home:'الرئيسية',rooms:'الغرف',friends:'الأصدقاء',messages:'الرسائل',calls:'المكالمات'})[section];
+  const pageTitle = ({home:'الرئيسية',rooms:'الغرف',friends:'الأصدقاء',messages:'الرسائل',calls:'المكالمات',settings:'الإعدادات'})[section];
   return <main className="home-layout">
     <div className="section-page-heading"><p className="eyebrow">لَمّة · مع أصحابك</p><h1>{pageTitle}</h1></div>
     {section === 'home' && <><StoryBar uid={uid} profile={profile} friends={friends} notify={notify} />
@@ -552,6 +552,7 @@ function HomeView({ uid, profile, notify, onCreate, onJoin }) {
       {pendingOut.length > 0 && <p className="pending-note">لديك {pendingOut.length} طلب صداقة قيد الانتظار.</p>}
     </section>}
     {section === 'messages' && <section className="panel friends-panel"><div className="panel-heading"><div><p className="eyebrow">تواصل خاص</p><h2>المحادثات</h2></div><span className="panel-icon">▤</span></div>{friends.length===0?<p className="empty-small">أضف أصدقاء أولًا لتبدأ محادثة.</p>:friends.map(f=><div className="friend-row" key={f.uid}><Avatar name={f.displayName} online={f.onlineUntil?.toMillis?.()>Date.now()}/><div className="friend-details"><b>{f.displayName}</b><span dir="ltr">@{f.username}</span></div><button className="tiny-primary" onClick={()=>setActiveChat(f)}>فتح المحادثة</button></div>)}</section>}
+    {section === 'settings' && <SettingsView profile={profile} uid={uid} notify={notify} />}
     {section === 'calls' && <section className="panel friends-panel"><div className="panel-heading"><div><p className="eyebrow">اتصال بالأصدقاء</p><h2>المكالمات</h2></div><span className="panel-icon">☎</span></div>{friends.length===0?<p className="empty-small">أضف أصدقاء لتتمكن من الاتصال بهم.</p>:friends.map(f=><div className="friend-row" key={f.uid}><Avatar name={f.displayName} online={f.onlineUntil?.toMillis?.()>Date.now()}/><div className="friend-details"><b>{f.displayName}</b><span>{f.onlineUntil?.toMillis?.()>Date.now()?'متصل الآن':'غير متصل'}</span></div><button className="tiny-primary" onClick={()=>startCall(f,'audio')}>☎ صوتي</button><button className="tiny-ghost" onClick={()=>startCall(f,'video')}>فيديو</button></div>)}</section>}
     <HomeDock active={section} onChange={setSection} />
     {activeChat && <PrivateChat uid={uid} profile={profile} friend={activeChat} notify={notify} onClose={() => setActiveChat(null)} />}
@@ -565,7 +566,8 @@ function HomeDock({ active, onChange }) {
     { id: 'rooms', icon: '▦', label: 'الغرف' },
     { id: 'friends', icon: '♧', label: 'الأصدقاء' },
     { id: 'messages', icon: '▤', label: 'الرسائل' },
-    { id: 'calls', icon: '☎', label: 'المكالمات' },
+    { id: 'calls', icon: '◉', label: 'المكالمات' },
+    { id: 'settings', icon: '⚙', label: 'الإعدادات' },
   ];
   return <nav className="home-dock" aria-label="التنقل الرئيسي في لمة">
     {items.map((item) => <button key={item.id} type="button" className={`dock-item ${active === item.id ? 'active' : ''}`} onClick={() => onChange(item.id)} aria-current={active === item.id ? 'page' : undefined} aria-label={item.label}>
@@ -574,6 +576,34 @@ function HomeDock({ active, onChange }) {
   </nav>;
 }
 
+function SettingsView({ profile, uid, notify }) {
+  const [bio, setBio] = useState(profile.bio || '');
+  const [editingBio, setEditingBio] = useState(false);
+  const [messageAlerts, setMessageAlerts] = useState(true);
+  const [callAlerts, setCallAlerts] = useState(true);
+  const [privacy, setPrivacy] = useState('friends');
+  const [appearance, setAppearance] = useState('dark');
+  const saveBio = async () => { try { await updateDoc(doc(db, 'profiles', uid), { bio: bio.trim().slice(0, 80) }); setEditingBio(false); notify('تم حفظ النبذة.'); } catch (e) { notify('تعذّر حفظ النبذة: ' + (e.code || e.message)); } };
+  return <section className="settings-page" dir="rtl">
+    <div className="settings-profile-card"><div className="settings-avatar">{(profile.displayName || 'ل').trim().slice(0,1)}</div><div className="settings-profile-copy"><span className="settings-kicker">حسابك في لَمّة</span><h2>{profile.displayName}</h2><p dir="ltr">@{profile.username}</p></div><span className="settings-profile-mark">LAMMA</span></div>
+    <section className="settings-group"><div className="settings-group-head"><span>الحساب والملف الشخصي</span><i>ACCOUNT</i></div>
+      <div className="settings-row"><span className="settings-icon">◉</span><span className="settings-row-copy"><b>الاسم الظاهر</b><small>{profile.displayName}</small></span></div>
+      <div className="settings-row"><span className="settings-icon">＠</span><span className="settings-row-copy"><b>اسم المستخدم</b><small dir="ltr">@{profile.username}</small></span></div>
+      <div className="settings-row"><span className="settings-icon">✎</span><span className="settings-row-copy"><b>النبذة الشخصية</b>{editingBio ? <input className="settings-bio-input" value={bio} maxLength={80} onChange={e=>setBio(e.target.value)} placeholder="اكتب نبذة قصيرة عنك"/> : <small>{bio || 'أضف نبذة قصيرة عنك'}</small>}</span><button className="settings-action" onClick={editingBio ? saveBio : ()=>setEditingBio(true)}>{editingBio ? 'حفظ' : 'تعديل'}</button></div>
+      <div className="settings-row"><span className="settings-icon">▧</span><span className="settings-row-copy"><b>صورة الملف الشخصي</b><small>تخصيص الصورة الشخصية — سيتم تفعيل رفع الصور لاحقًا</small></span></div>
+    </section>
+    <section className="settings-group"><div className="settings-group-head"><span>الخصوصية والأمان</span><i>PRIVACY</i></div>
+      <div className="settings-row"><span className="settings-icon">◇</span><span className="settings-row-copy"><b>من يمكنه التواصل معك</b><small>إعداد مبدئي للخصوصية</small></span><select className="settings-select" value={privacy} onChange={e=>setPrivacy(e.target.value)}><option value="friends">الأصدقاء</option><option value="everyone">الجميع</option></select></div>
+      <div className="settings-row"><span className="settings-icon">⌑</span><span className="settings-row-copy"><b>حماية معلوماتك</b><small>لا تشارك بياناتك الشخصية داخل الدردشة.</small></span></div>
+    </section>
+    <section className="settings-group"><div className="settings-group-head"><span>الإشعارات</span><i>NOTIFICATIONS</i></div>
+      <div className="settings-row"><span className="settings-icon">⌁</span><span className="settings-row-copy"><b>إشعارات الرسائل</b><small>تنبيهات الرسائل الجديدة</small></span><button className={'settings-switch '+(messageAlerts?'on':'')} role="switch" aria-checked={messageAlerts} onClick={()=>setMessageAlerts(v=>!v)}><span/></button></div>
+      <div className="settings-row"><span className="settings-icon">◉</span><span className="settings-row-copy"><b>إشعارات المكالمات</b><small>تنبيهات المكالمات الواردة</small></span><button className={'settings-switch '+(callAlerts?'on':'')} role="switch" aria-checked={callAlerts} onClick={()=>setCallAlerts(v=>!v)}><span/></button></div>
+    </section>
+    <section className="settings-group"><div className="settings-group-head"><span>المظهر</span><i>APPEARANCE</i></div><div className="settings-row"><span className="settings-icon">◐</span><span className="settings-row-copy"><b>نمط العرض</b><small>اختيار مظهر التطبيق</small></span><div className="settings-choice"><button className={appearance==='dark'?'selected':''} onClick={()=>setAppearance('dark')}>داكن</button><button className={appearance==='light'?'selected':''} onClick={()=>setAppearance('light')}>فاتح</button></div></div></section>
+    <div className="settings-about"><span className="settings-about-mark">ل</span><div><b>لَمّة</b><small>مساحة تجمع الأصدقاء</small></div><span className="settings-about-version">LAMMA</span></div>
+  </section>;
+}
 /* نافذة المحادثة الخاصة مع أزرار الاتصال */
 function PrivateChat({ uid, profile, friend, notify, onClose }) {
   const [messages, setMessages] = useState([]), [messageText, setMessageText] = useState(''), [sending, setSending] = useState(false);
