@@ -54,7 +54,7 @@ function playLammaSound(kind = 'notification') {
 }
 
 function App() {
-  const [theme, setTheme] = useState(() => { try { return localStorage.getItem('lamma-theme') === 'light' ? 'light' : 'dark'; } catch { return 'light'; } });
+  const [theme, setTheme] = useState(() => { try { return localStorage.getItem('lamma-theme') === 'light' ? 'light' : 'dark'; } catch { return 'dark'; } });
   const [boot, setBoot] = useState('loading');
   const [user, setUser] = useState(null);
   const [profile, setProfile] = useState(null);
