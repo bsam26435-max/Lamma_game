@@ -1694,12 +1694,15 @@ html[data-theme="light"] body {
 .private-chat-bubble.theirs{align-self:flex-start;background:#25323c;color:#edf4f7;border-bottom-right-radius:5px}
 .private-chat-bubble>p{margin:0;white-space:pre-wrap;font-size:15px;line-height:1.7}
 .private-chat-bubble time{align-self:flex-start;color:#a7bbc5;font-size:10px}
-.private-audio-message{display:grid;gap:10px;min-width:min(250px,65vw)}
-.private-audio-message b{font-size:14px;font-weight:700}
-.private-audio-player{display:flex;align-items:center;min-height:43px}
-.private-audio-wave{display:flex;align-items:center;justify-content:space-between;gap:3px;width:100%;height:42px;overflow:hidden}
-.private-audio-wave i{display:block;flex:1 1 3px;min-width:2px;max-height:38px;border-radius:4px;background:#8dcbd8;opacity:.85}
-.private-audio-message audio{width:100%;height:34px;max-width:310px}
+.private-audio-message{display:flex;align-items:center;gap:12px;min-width:min(260px,68vw);max-width:390px;padding:3px 0}
+.private-audio-message audio{display:none}
+.private-audio-play{flex:0 0 42px;width:42px;height:42px;border:0;border-radius:50%;background:#8ed5e2;color:#173743;font-size:19px;font-weight:800;display:grid;place-items:center;cursor:pointer}
+.private-audio-track{position:relative;display:flex;flex:1;min-width:0;flex-direction:column;gap:4px}
+.private-audio-wave{display:flex;align-items:center;justify-content:space-between;gap:3px;width:100%;height:39px;overflow:hidden;pointer-events:none}
+.private-audio-wave i{display:block;flex:1 1 2px;min-width:2px;max-height:36px;border-radius:4px;background:#8ed5e2}
+.private-audio-seek{position:absolute;inset:0 0 17px;width:100%;height:39px;margin:0;opacity:0;cursor:pointer}
+.private-audio-meta{display:flex;justify-content:space-between;gap:8px;color:#b5cbd3;font-size:10px;line-height:1.2}
+.private-audio-meta span:last-child{opacity:.9}
 .private-chat-composer{flex:0 0 auto;display:flex;align-items:center;gap:9px;padding:11px 13px;padding-bottom:max(12px,env(safe-area-inset-bottom));background:#202c35;border-top:1px solid rgba(255,255,255,.08)}
 .private-chat-composer input{flex:1;min-width:0;height:48px;padding:0 17px;border:1px solid rgba(255,255,255,.12);border-radius:26px;outline:none;background:#17232c;color:#f4f7f9;font-size:14px}
 .private-chat-composer input::placeholder{color:#9eabb4}
