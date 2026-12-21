@@ -1,8 +1,9 @@
+@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap');
+
 .creator-top-wrap { display:flex; justify-content:center; width:100%; padding:12px 12px 0; }
-@import url('https://fonts.googleapis.com/css2?family=Alexandria:wght@300;400;500;600;700;800&family=Cairo:wght@400;500;600;700;800&display=swap');
 
 :root {
-  font-family: 'Alexandria', 'Cairo', system-ui, sans-serif;
+  font-family: 'Cairo', system-ui, sans-serif;
   color: #f4f4ff;
   background: #101126;
   font-synthesis: none;
@@ -17,7 +18,7 @@
   --danger: #ff818e;
 }
 
-* { box-sizing: border-box; }
+* { box-sizing: border-box; font-family: inherit; }
 body { margin: 0; min-width: 320px; min-height: 100vh; background: radial-gradient(ellipse at 15% 0%, rgba(103,83,201,.19), transparent 37%), radial-gradient(ellipse at 100% 55%, rgba(35,151,149,.10), transparent 34%), var(--bg); }
 button, input { font: inherit; }
 button { cursor: pointer; }
