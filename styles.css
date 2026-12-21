@@ -1558,3 +1558,27 @@ html[data-theme="light"] body {
 
 .site-footer .creator-credit { display:block; margin-top:9px; padding-top:8px; border-top:1px solid rgba(168,160,197,.24); color:#ffffff; font-size:11px; font-weight:800; letter-spacing:.7px; text-transform:uppercase; text-shadow:0 1px 9px rgba(146,119,255,.75); }
 .app-shell[data-theme="light"] .site-footer .creator-credit { color:#56336f; text-shadow:none; border-top-color:rgba(86,51,111,.22); }
+
+
+/* Persistent creator credit across every Lamma screen */
+.creator-credit-global {
+  position: fixed;
+  z-index: 99999;
+  left: 50%;
+  bottom: max(8px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100% - 20px);
+  padding: 7px 13px;
+  border: 1px solid rgba(255,255,255,.22);
+  border-radius: 999px;
+  background: rgba(27, 20, 48, .94);
+  color: #fff !important;
+  box-shadow: 0 3px 18px rgba(0,0,0,.28);
+  font: 800 10px/1.35 Arial, sans-serif;
+  letter-spacing: .45px;
+  text-align: center;
+  text-transform: uppercase;
+  pointer-events: none;
+  white-space: normal;
+}
