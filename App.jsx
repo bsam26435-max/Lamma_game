@@ -54,7 +54,7 @@ function playLammaSound(kind = 'notification') {
 }
 
 function App() {
-  const [theme, setTheme] = useState(() => { try { return localStorage.getItem('lamma-theme') === 'dark' ? 'dark' : 'light'; } catch { return 'light'; } });
+  const [theme, setTheme] = useState(() => { try { return localStorage.getItem('lamma-theme') === 'light' ? 'light' : 'dark'; } catch { return 'light'; } });
   const [boot, setBoot] = useState('loading');
   const [user, setUser] = useState(null);
   const [profile, setProfile] = useState(null);
@@ -633,16 +633,34 @@ function SettingsView({ profile, uid, notify, onProfileUpdate, theme, onThemeCha
       <div className="settings-profile-copy"><span className="settings-kicker">حسابك في لَمّة</span><h2>{profile.displayName}</h2><p dir="ltr">@{profile.username}</p></div><span className="settings-profile-mark">LAMMA</span>
       <input ref={photoInput} className="settings-photo-input" type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={uploadPhoto} />
     </div>
-    <div className="settings-photo-actions"><button type="button" className="settings-action" onClick={() => photoInput.current?.click()} disabled={uploadingPhoto}>{uploadingPhoto ? 'جارٍ رفع الصورة...' : profile.profilePhotoUrl ? 'تغيير الصورة' : 'إضافة صورة شخصية'}</button>{profile.profilePhotoUrl && <button type="button" className="settings-action muted-action" onClick={async () => { try { await updateDoc(doc(db, 'profiles', uid), { profilePhotoUrl: '' }); onProfileUpdate?.({ profilePhotoUrl: '' }); notify('تمت إزالة الصورة.'); } catch (e) { notify('تعذّرت إزالة الصورة: ' + (e.code || e.message)); } }}>إزالة الصورة</button>}</div>
+    <div className="settings-photo-actions"><button type="button" className="settings-action" onClick={() => photoInput.current?.click()} disabled={uploadingPhoto}>{uploadingPhoto ? 'جارٍ رفع الصورة...' : profile.profilePhotoUrl ? 'تغيير الصورة' : 'تغيير الصورة'}</button>{profile.profilePhotoUrl && <button type="button" className="settings-action muted-action" onClick={async () => { try { await updateDoc(doc(db, 'profiles', uid), { profilePhotoUrl: '' }); onProfileUpdate?.({ profilePhotoUrl: '' }); notify('تمت إزالة الصورة.'); } catch (e) { notify('تعذّرت إزالة الصورة: ' + (e.code || e.message)); } }}>إزالة الصورة</button>}</div>
+    <div className="settings-bio-block">
+      <div className="settings-bio-copy"><span>النبذة الشخصية</span>{editingBio ? <input className="settings-bio-input" value={bio} maxLength={80} onChange={e=>setBio(e.target.value)} placeholder="اكتب نبذة قصيرة عنك"/> : <p>{bio || 'أضف نبذة قصيرة عنك'}</p>}</div>
+      <button className="settings-bio-edit" type="button" onClick={editingBio ? saveBio : ()=>setEditingBio(true)}>{editingBio ? 'حفظ' : 'تعديل'} <span>✎</span></button>
+    </div><button type="button" className="settings-action" onClick={() => photoInput.current?.click()} disabled={uploadingPhoto}>{uploadingPhoto ? 'جارٍ رفع الصورة...' : profile.profilePhotoUrl ? 'تغيير الصورة' : 'إضافة صورة شخصية'}</button>{profile.profilePhotoUrl && <button type="button" className="settings-action muted-action" onClick={async () => { try { await updateDoc(doc(db, 'profiles', uid), { profilePhotoUrl: '' }); onProfileUpdate?.({ profilePhotoUrl: '' }); notify('تمت إزالة الصورة.'); } catch (e) { notify('تعذّرت إزالة الصورة: ' + (e.code || e.message)); } }}>إزالة الصورة</button>}</div>
     {photoError && <p className="settings-photo-error" role="alert">{photoError}</p>}
-    <section className="settings-group"><div className="settings-group-head"><span>الحساب والملف الشخصي</span><i>ACCOUNT</i></div>
-      <div className="settings-row"><span className="settings-icon">◉</span><span className="settings-row-copy"><b>الاسم الظاهر</b><small>{profile.displayName}</small></span></div>
-      <div className="settings-row"><span className="settings-icon">＠</span><span className="settings-row-copy"><b>اسم المستخدم</b><small dir="ltr">@{profile.username}</small></span></div>
-      <div className="settings-row"><span className="settings-icon">✎</span><span className="settings-row-copy"><b>النبذة الشخصية</b>{editingBio ? <input className="settings-bio-input" value={bio} maxLength={80} onChange={e=>setBio(e.target.value)} placeholder="اكتب نبذة قصيرة عنك"/> : <small>{bio || 'أضف نبذة قصيرة عنك'}</small>}</span><button className="settings-action" onClick={editingBio ? saveBio : ()=>setEditingBio(true)}>{editingBio ? 'حفظ' : 'تعديل'}</button></div>
-    </section>
-    <section className="settings-group"><div className="settings-group-head"><span>المظهر</span><i>APPEARANCE</i></div><div className="settings-row"><span className="settings-icon">◐</span><span className="settings-row-copy"><b>الوضع الليلي والعادي</b><small>اختر شكل لَمّة واحفظ تفضيلك على هذا الجهاز.</small></span><div className="theme-choice" role="group" aria-label="اختيار المظهر"><button type="button" className={theme === 'light' ? 'selected' : ''} aria-pressed={theme === 'light'} onClick={() => onThemeChange?.('light')}>الوضع العادي</button><button type="button" className={theme === 'dark' ? 'selected' : ''} aria-pressed={theme === 'dark'} onClick={() => onThemeChange?.('dark')}>الوضع الليلي</button></div></div></section>
-    <section className="settings-group"><div className="settings-group-head"><span>الخصوصية والأمان</span><i>PRIVACY</i></div><div className="settings-row"><span className="settings-icon">⌑</span><span className="settings-row-copy"><b>حماية معلوماتك</b><small>لا تشارك بياناتك الشخصية داخل الدردشة.</small></span></div></section>
-    <section className="settings-group"><div className="settings-group-head"><span>الإشعارات</span><i>NOTIFICATIONS</i></div><div className="settings-row"><span className="settings-icon">⌁</span><span className="settings-row-copy"><b>إشعارات الرسائل والمكالمات</b><small>يمكنك تفعيل الإشعارات من زر أعلى الصفحة.</small></span></div></section>
+    <details className="settings-group settings-accordion">
+      <summary className="settings-group-head"><span className="settings-head-title"><span className="settings-head-icon">◎</span>الحساب والملف الشخصي</span><i>ACCOUNT</i></summary>
+      <div className="settings-group-content">
+        <div className="settings-row"><span className="settings-icon">◉</span><span className="settings-row-copy"><b>الاسم الظاهر</b><small>{profile.displayName}</small></span></div>
+        <div className="settings-row"><span className="settings-icon">＠</span><span className="settings-row-copy"><b>اسم المستخدم</b><small dir="ltr">@{profile.username}</small></span></div>
+      </div>
+    </details>
+    <details className="settings-group settings-accordion" open>
+      <summary className="settings-group-head"><span className="settings-head-title"><span className="settings-head-icon">◐</span>المظهر</span><i>APPEARANCE</i></summary>
+      <div className="settings-group-content">
+        <div className="settings-theme-copy"><b>الوضع الليلي والعادي</b><small>اختر شكل لَمّة واحفظ تفضيلك على هذا الجهاز.</small></div>
+        <div className="theme-choice" role="group" aria-label="اختيار المظهر"><button type="button" className={theme === 'light' ? 'selected' : ''} aria-pressed={theme === 'light'} onClick={() => onThemeChange?.('light')}>عادي　☼</button><button type="button" className={theme === 'dark' ? 'selected' : ''} aria-pressed={theme === 'dark'} onClick={() => onThemeChange?.('dark')}>ليلي　☾</button></div>
+      </div>
+    </details>
+    <details className="settings-group settings-accordion">
+      <summary className="settings-group-head"><span className="settings-head-title"><span className="settings-head-icon">♙</span>الخصوصية والأمان</span><i>PRIVACY</i></summary>
+      <div className="settings-group-content"><div className="settings-row"><span className="settings-row-copy"><b>حماية معلوماتك</b><small>لا تشارك بياناتك الشخصية داخل الدردشة.</small></span><span className="settings-row-alert">!</span></div></div>
+    </details>
+    <details className="settings-group settings-accordion">
+      <summary className="settings-group-head"><span className="settings-head-title"><span className="settings-head-icon">♧</span>الإشعارات</span><i>NOTIFICATIONS</i></summary>
+      <div className="settings-group-content"><div className="settings-row"><span className="settings-row-copy"><b>إشعارات الرسائل والمكالمات</b><small>يمكنك تفعيل الإشعارات من زر أعلى الصفحة.</small></span><span className="settings-row-alert">⌁</span></div></div>
+    </details>
     <div className="settings-about"><span className="settings-about-mark">ل</span><div><b>لَمّة</b><small>مساحة تجمع الأصدقاء</small></div><span className="settings-about-version">LAMMA</span></div>
   </section>;
 }
