@@ -7,7 +7,22 @@ import {
 } from './firebase.js';
 import { getMessaging, isSupported, getToken, onMessage } from 'firebase/messaging';
 
-const RTC_CONFIG = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun.cloudflare.com:3478' }] };
+async function getRtcConfig() {
+  const idToken = await auth.currentUser?.getIdToken();
+  if (!idToken) throw new Error('يجب تسجيل الدخول قبل بدء المكالمة.');
+  const response = await fetch('https://lamma-turn.bsam26435.workers.dev/turn-credentials', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${idToken}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({}),
+    cache: 'no-store',
+  });
+  let data = {};
+  try { data = await response.json(); } catch {}
+  if (!response.ok || !Array.isArray(data.iceServers) || data.iceServers.length === 0) {
+    throw new Error(data.error || 'تعذّر تجهيز اتصال المكالمة. حاول مرة أخرى.');
+  }
+  return { iceServers: data.iceServers, iceCandidatePoolSize: 10 };
+}
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const makeRoomCode = () => Array.from({ length: 6 }, () => CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)]).join('');
 const cleanUsername = (value) => value.trim().toLowerCase().replace(/^@/, '');
@@ -815,8 +830,9 @@ function CallManager({ uid, profile, notify }) {
     if (audioRef.current && remoteStreamRef.current) audioRef.current.srcObject = remoteStreamRef.current;
   }, [active, remoteReady]);
 
-  const preparePeer = (callId, side) => {
-    const pc = new RTCPeerConnection(RTC_CONFIG); peerRef.current = pc;
+  const preparePeer = async (callId, side) => {
+    const rtcConfig = await getRtcConfig();
+    const pc = new RTCPeerConnection(rtcConfig); peerRef.current = pc;
     const remote = new MediaStream(); remoteStreamRef.current = remote;
     pc.ontrack = (event) => { event.streams[0]?.getTracks().forEach((track) => remote.addTrack(track)); setRemoteReady(true); };
     pc.onicecandidate = async (event) => {
@@ -842,7 +858,7 @@ function CallManager({ uid, profile, notify }) {
       if (!navigator.mediaDevices?.getUserMedia) throw new Error('المتصفح لا يدعم المكالمات أو يجب فتح الموقع عبر HTTPS.');
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: type === 'video' });
       localStreamRef.current = stream;
-      const pc = preparePeer('pending', 'caller');
+      const pc = await preparePeer('pending', 'caller');
       stream.getTracks().forEach((track) => pc.addTrack(track, stream));
       const offer = await pc.createOffer();
       const callRef = await addDoc(collection(db, 'calls'), {
@@ -878,7 +894,7 @@ function CallManager({ uid, profile, notify }) {
       if (!navigator.mediaDevices?.getUserMedia) throw new Error('يجب فتح الموقع عبر HTTPS ومتصفح يدعم المكالمات.');
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: call.type === 'video' });
       localStreamRef.current = stream;
-      const pc = preparePeer(call.id, 'callee'); stream.getTracks().forEach((t) => pc.addTrack(t, stream));
+      const pc = await preparePeer(call.id, 'callee'); stream.getTracks().forEach((t) => pc.addTrack(t, stream));
       await pc.setRemoteDescription(new RTCSessionDescription(call.offer));
       const answer = await pc.createAnswer(); await pc.setLocalDescription(answer);
       await updateDoc(doc(db, 'calls', call.id), { answer: { type: answer.type, sdp: answer.sdp }, status: 'accepted', updatedAt: serverTimestamp() });
