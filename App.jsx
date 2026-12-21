@@ -561,7 +561,7 @@ function HomeView({ uid, profile, notify, onProfileUpdate, onCreate, onJoin, the
   const startCall = (friend, type) => window.dispatchEvent(new CustomEvent('lamma-start-call', { detail: { friend, type } }));
   const pageTitle = ({home:'الرئيسية',rooms:'الغرف',friends:'الأصدقاء',messages:'الرسائل',calls:'المكالمات',settings:'الإعدادات'})[section];
   return <main className="home-layout">
-    <div className="section-page-heading"><p className="eyebrow">لَمّة · مع أصحابك</p><h1>{pageTitle}</h1></div>
+    {section !== 'messages' && <div className="section-page-heading"><p className="eyebrow">لَمّة · مع أصحابك</p><h1>{pageTitle}</h1></div>}
     {section === 'home' && <><StoryBar uid={uid} profile={profile} friends={friends} notify={notify} />
       <section className="panel home-welcome"><h2>أهلًا بك في لَمّة، {profile.displayName}</h2><p className="muted">مكانكم للعب والتواصل مع الأصدقاء.</p><button className="primary-btn" onClick={() => setSection('rooms')}>ابدأ من الغرف ←</button></section>
       <div className="creator-top-wrap"><CreatorCredit /></div>
@@ -578,7 +578,7 @@ function HomeView({ uid, profile, notify, onProfileUpdate, onCreate, onJoin, the
       {friends.length === 0 ? <div className="empty-state"><span>👋</span><p>أضف أصدقاءك باسم المستخدم حتى تتمكنوا من اللعب معًا.</p></div> : friends.map((f) => { const online = f.onlineUntil?.toMillis?.() > Date.now(); return <div className="friend-row" key={f.uid}><Avatar name={f.displayName} online={online} photoUrl={f.profilePhotoUrl} /><div className="friend-details"><b>{f.displayName}</b><span dir="ltr">@{f.username}</span></div><span className={`friend-status ${online ? 'is-online' : ''}`}>{online ? 'متصل' : 'غير متصل'}</span><button className="tiny-primary" onClick={() => setActiveChat(f)}>💬 محادثة</button><button className="tiny-ghost" title="حذف الصديق" onClick={() => removeFriend(f.uid)}>⋯</button></div>; })}
       {pendingOut.length > 0 && <p className="pending-note">لديك {pendingOut.length} طلب صداقة قيد الانتظار.</p>}
     </section>}
-    {section === 'messages' && <section className="panel friends-panel"><div className="panel-heading"><div><p className="eyebrow">تواصل خاص</p><h2>المحادثات</h2></div><span className="panel-icon">▤</span></div>{friends.length===0?<p className="empty-small">أضف أصدقاء أولًا لتبدأ محادثة.</p>:friends.map(f=><div className="friend-row" key={f.uid}><Avatar name={f.displayName} online={f.onlineUntil?.toMillis?.()>Date.now()} photoUrl={f.profilePhotoUrl}/><div className="friend-details"><b>{f.displayName}</b><span dir="ltr">@{f.username}</span></div><button className="tiny-primary" onClick={()=>setActiveChat(f)}>فتح المحادثة</button></div>)}</section>}
+    {section === 'messages' && <section className="lamma-inbox-screen" dir="rtl"><header className="lamma-inbox-header"><div className="lamma-inbox-title"><h1>الرسائل</h1><span>تواصل خاص</span></div><div className="lamma-inbox-tools"><button type="button" aria-label="الإعدادات" onClick={()=>setSection('settings')}>⋮</button><button type="button" aria-label="البحث عن صديق" onClick={()=>setSection('friends')}>⌕</button><button type="button" aria-label="المستجدات" onClick={()=>setSection('home')}>▣</button></div></header><nav className="lamma-inbox-tabs"><button type="button" onClick={()=>setSection('calls')}>المكالمات</button><button type="button" onClick={()=>setSection('home')}>الحالة</button><button type="button" className="selected" onClick={()=>setSection('messages')}>المحادثات</button><button type="button" onClick={()=>setSection('friends')} aria-label="الأصدقاء">♟</button></nav><div className="lamma-inbox-list">{friends.length===0?<div className="lamma-inbox-empty">أضف أصدقاءك أولًا لتبدأ المحادثات.</div>:friends.map(f=><button type="button" className="lamma-inbox-contact" key={f.uid} onClick={()=>setActiveChat(f)}><Avatar name={f.displayName} online={f.onlineUntil?.toMillis?.()>Date.now()} photoUrl={f.profilePhotoUrl}/><span className="lamma-inbox-contact-copy"><b>{f.displayName}</b><small dir="ltr">@{f.username}</small></span><time>اليوم</time></button>)}</div><button type="button" className="lamma-inbox-compose" onClick={()=>setSection('friends')} aria-label="بدء محادثة جديدة">▤</button></section>}
     {section === 'settings' && <SettingsView profile={profile} uid={uid} notify={notify} onProfileUpdate={onProfileUpdate} theme={theme} onThemeChange={onThemeChange} />}
     {section === 'calls' && <section className="panel friends-panel"><div className="panel-heading"><div><p className="eyebrow">اتصال بالأصدقاء</p><h2>المكالمات</h2></div><span className="panel-icon">☎</span></div>{friends.length===0?<p className="empty-small">أضف أصدقاء لتتمكن من الاتصال بهم.</p>:friends.map(f=><div className="friend-row" key={f.uid}><Avatar name={f.displayName} online={f.onlineUntil?.toMillis?.()>Date.now()}/><div className="friend-details"><b>{f.displayName}</b><span>{f.onlineUntil?.toMillis?.()>Date.now()?'متصل الآن':'غير متصل'}</span></div><button className="tiny-primary" onClick={()=>startCall(f,'audio')}>☎ صوتي</button><button className="tiny-ghost" onClick={()=>startCall(f,'video')}>فيديو</button></div>)}</section>}
     <HomeDock active={section} onChange={setSection} />
@@ -589,12 +589,10 @@ function HomeView({ uid, profile, notify, onProfileUpdate, onCreate, onJoin, the
 
 function HomeDock({ active, onChange }) {
   const items = [
-    { id: 'home', icon: '⌂', label: 'الرئيسية' },
-    { id: 'rooms', icon: '▦', label: 'الغرف' },
-    { id: 'friends', icon: '♧', label: 'الأصدقاء' },
-    { id: 'messages', icon: '▤', label: 'الرسائل' },
-    { id: 'calls', icon: '◉', label: 'المكالمات' },
-    { id: 'settings', icon: '⚙', label: 'الإعدادات' },
+    { id: 'calls', icon: '♧', label: 'المكالمات' },
+    { id: 'rooms', icon: '♙', label: 'المجتمعات' },
+    { id: 'home', icon: '◎', label: 'المستجدات' },
+    { id: 'messages', icon: '▤', label: 'المحادثات' },
   ];
   return <nav className="home-dock" aria-label="التنقل الرئيسي في لمة">
     {items.map((item) => <button key={item.id} type="button" className={`dock-item ${active === item.id ? 'active' : ''}`} onClick={() => onChange(item.id)} aria-current={active === item.id ? 'page' : undefined} aria-label={item.label}>
