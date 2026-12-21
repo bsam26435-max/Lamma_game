@@ -848,18 +848,38 @@ function PrivateChat({ uid, profile, friend, notify, onClose }) {
     if (recorderRef.current?.state === 'recording') recorderRef.current.stop();
   }, []);
   const startCall = (type) => window.dispatchEvent(new CustomEvent('lamma-start-call', { detail: { friend, type } }));
-  return <div role="dialog" aria-modal="true" aria-label={`محادثة مع ${friend.displayName}`} style={{ position: 'fixed', inset: 0, zIndex: 9998, background: 'rgba(0,0,0,.65)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 12 }} onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-    <section style={{ width: '100%', maxWidth: 480, height: 'min(650px,90vh)', background: 'var(--panel,#fff)', color: 'inherit', borderRadius: 18, display: 'flex', flexDirection: 'column', overflow: 'hidden', boxShadow: '0 15px 50px rgba(0,0,0,.3)' }}>
-      <header style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: 16, borderBottom: '1px solid rgba(128,128,128,.25)' }}><div style={{ display: 'flex', alignItems: 'center', gap: 10 }}><Avatar name={friend.displayName} online={friend.onlineUntil?.toMillis?.() > Date.now()} photoUrl={friend.profilePhotoUrl} /><div><b>{friend.displayName}</b><div style={{ fontSize: 12, opacity: .7 }} dir="ltr">@{friend.username}</div></div></div><button type="button" className="tiny-ghost" onClick={onClose}>✕</button></header>
-      <div style={{ display: 'flex', gap: 8, padding: '10px 12px', borderBottom: '1px solid rgba(128,128,128,.2)' }}><button type="button" className="tiny-primary" onClick={() => startCall('audio')}>📞 اتصال صوتي</button><button type="button" className="tiny-primary" onClick={() => startCall('video')}>🎥 اتصال فيديو</button></div>
-      <div style={{ flex: 1, overflowY: 'auto', padding: 14, display: 'flex', flexDirection: 'column', gap: 10 }}>
-        {messages.length === 0 ? <div style={{ margin: 'auto', textAlign: 'center', opacity: .7 }}><div style={{ fontSize: 32 }}>💬</div><p>ابدأ محادثة خاصة مع {friend.displayName}.</p></div> : messages.map((m) => { const mine = m.fromUid === uid; return <div key={m.id} style={{ alignSelf: mine ? 'flex-end' : 'flex-start', maxWidth: '85%', padding: '10px 13px', borderRadius: 14, background: mine ? 'var(--primary,#6555d9)' : 'rgba(128,128,128,.16)', color: mine ? '#fff' : 'inherit', overflowWrap: 'anywhere' }}>{m.type === 'audio' && m.audioUrl ? <div style={{ minWidth: 210 }}><div style={{ fontSize: 12, marginBottom: 6 }}>🎤 مقطع صوتي · {m.audioDuration || 0} ث</div><audio controls preload="none" src={m.audioUrl} style={{ width: '100%', maxWidth: 250 }} /></div> : <p style={{ margin: 0, whiteSpace: 'pre-wrap' }}>{m.text}</p>}<div style={{ fontSize: 10, opacity: .7, textAlign: 'end', marginTop: 5 }}>{timeLabel(m.createdAt)}</div></div>; })}
+  return <div className="private-chat-overlay" role="dialog" aria-modal="true" aria-label={`محادثة مع ${friend.displayName}`}>
+    <section className="private-chat-screen" dir="rtl">
+      <header className="private-chat-header">
+        <button type="button" className="private-chat-back" onClick={onClose} aria-label="العودة إلى الرسائل">‹</button>
+        <Avatar name={friend.displayName} online={friend.onlineUntil?.toMillis?.() > Date.now()} photoUrl={friend.profilePhotoUrl} />
+        <div className="private-chat-person"><b>{friend.displayName}</b><small>{friend.onlineUntil?.toMillis?.() > Date.now() ? 'متصل الآن' : `@${friend.username}`}</small></div>
+        <div className="private-chat-actions">
+          <button type="button" onClick={() => startCall('audio')} aria-label="اتصال صوتي">☎</button>
+          <button type="button" onClick={() => startCall('video')} aria-label="اتصال فيديو">▣</button>
+        </div>
+      </header>
+      <div className="private-chat-messages">
+        {messages.length === 0 ? <div className="private-chat-empty"><span>💬</span><p>ابدأ محادثة خاصة مع {friend.displayName}.</p></div> : messages.map((m) => {
+          const mine = m.fromUid === uid;
+          return <div key={m.id} className={`private-chat-bubble ${mine ? 'mine' : 'theirs'}`}>
+            {m.type === 'audio' && m.audioUrl ? <div className="private-audio-message">
+              <b>🎙 مقطع صوتي · {m.audioDuration || 0} ث</b>
+              <div className="private-audio-player"><span className="private-audio-wave" aria-hidden="true">{Array.from({length:28},(_,i)=><i key={i} style={{height:(7+((i*17+11)%25))+'px'}} />)}</span></div>
+              <audio controls preload="none" src={m.audioUrl} />
+            </div> : <p>{m.text}</p>}
+            <time>{timeLabel(m.createdAt)}</time>
+          </div>;
+        })}
       </div>
-      <form onSubmit={send} style={{ display: 'flex', gap: 8, padding: 12, borderTop: '1px solid rgba(128,128,128,.25)', alignItems: 'center' }}><button type="button" className="tiny-ghost" onClick={recording ? stopVoiceRecording : startVoiceRecording} disabled={audioSending} aria-label={recording ? 'إيقاف التسجيل وإرساله' : 'تسجيل مقطع صوتي'} title={recording ? 'إيقاف وإرسال' : 'تسجيل صوت'} style={{ flex: '0 0 auto', minWidth: 42, color: recording ? '#e5484d' : 'inherit' }}>{recording ? '⏹️' : '🎙️'}</button><input value={messageText} onChange={(e) => setMessageText(e.target.value)} placeholder="اكتب رسالة خاصة..." maxLength={1000} style={{ flex: 1, minWidth: 0 }} /><button className="tiny-primary" type="submit" disabled={!messageText.trim() || sending || recording || audioSending}>{sending ? '...' : 'إرسال'}</button></form><p style={{ fontSize: 11, opacity: .65, textAlign: 'center', margin: '0 8px 10px' }}>{audioSending ? 'جارٍ رفع المقطع الصوتي...' : recording ? 'التسجيل جارٍ — اضغط ⏹️ لإيقافه وإرساله' : 'اضغط 🎙️ لتسجيل مقطع صوتي (حتى دقيقتين).'}</p>
-      <p style={{ fontSize: 11, opacity: .65, textAlign: 'center', margin: '0 8px 10px' }}>محادثة خاصة بينكما. لا تشارك معلوماتك الشخصية.</p>
+      <form className="private-chat-composer" onSubmit={send}>
+        <button type="button" className={`private-chat-mic ${recording ? 'recording' : ''}`} onClick={recording ? stopVoiceRecording : startVoiceRecording} disabled={audioSending} aria-label={recording ? 'إيقاف التسجيل وإرساله' : 'تسجيل مقطع صوتي'}>{recording ? '■' : '🎙'}</button>
+        <input value={messageText} onChange={(e) => setMessageText(e.target.value)} placeholder="اكتب رسالة خاصة..." maxLength={1000} />
+        <button className="private-chat-send" type="submit" disabled={!messageText.trim() || sending || recording || audioSending}>{sending ? '...' : 'إرسال'}</button>
+      </form>
+      {(audioSending || recording) && <div className="private-chat-recording-note">{audioSending ? 'جارٍ إرسال المقطع الصوتي...' : 'التسجيل جارٍ — اضغط ■ لإيقافه وإرساله'}</div>}
     </section>
   </div>;
-}
 
 function CallGlyph({ name }) {
   const base = { width: '1em', height: '1em', viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true };
