@@ -591,6 +591,7 @@ function SettingsView({ profile, uid, notify, onProfileUpdate, theme, onThemeCha
   const photoInput = useRef(null);
   const cloudName = import.meta.env.VITE_CLOUDINARY_CLOUD_NAME || '';
   const uploadPreset = import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET || '';
+
   const saveBio = async () => {
     try {
       const nextBio = bio.trim().slice(0, 80);
@@ -600,6 +601,7 @@ function SettingsView({ profile, uid, notify, onProfileUpdate, theme, onThemeCha
       notify('تم حفظ النبذة.');
     } catch (e) { notify('تعذّر حفظ النبذة: ' + (e.code || e.message)); }
   };
+
   const uploadPhoto = async (event) => {
     const file = event.target.files?.[0];
     event.target.value = '';
@@ -607,7 +609,8 @@ function SettingsView({ profile, uid, notify, onProfileUpdate, theme, onThemeCha
     if (!file.type.startsWith('image/')) { setPhotoError('اختر صورة بصيغة JPG أو PNG أو WebP.'); return; }
     if (file.size > 5 * 1024 * 1024) { setPhotoError('حجم الصورة يجب ألا يتجاوز 5 ميجابايت.'); return; }
     if (!cloudName || !uploadPreset) { setPhotoError('خدمة رفع الصور غير مهيأة حاليًا.'); return; }
-    setUploadingPhoto(true); setPhotoError('');
+    setUploadingPhoto(true);
+    setPhotoError('');
     try {
       const body = new FormData();
       body.append('file', file);
@@ -624,43 +627,85 @@ function SettingsView({ profile, uid, notify, onProfileUpdate, theme, onThemeCha
       notify('فشل تحديث صورة الملف الشخصي.');
     } finally { setUploadingPhoto(false); }
   };
+
+  const removePhoto = async () => {
+    try {
+      await updateDoc(doc(db, 'profiles', uid), { profilePhotoUrl: '' });
+      onProfileUpdate?.({ profilePhotoUrl: '' });
+      notify('تمت إزالة الصورة.');
+    } catch (e) { notify('تعذّرت إزالة الصورة: ' + (e.code || e.message)); }
+  };
+
   return <section className="settings-page" dir="rtl">
     <div className="settings-profile-card">
       <button type="button" className="settings-avatar-button" onClick={() => photoInput.current?.click()} disabled={uploadingPhoto} aria-label="تغيير صورة الملف الشخصي">
-        {profile.profilePhotoUrl ? <img className="settings-avatar-image" src={profile.profilePhotoUrl} alt="صورة الملف الشخصي" /> : <span className="settings-avatar">{(profile.displayName || 'ل').trim().slice(0,1)}</span>}
+        {profile.profilePhotoUrl
+          ? <img className="settings-avatar-image" src={profile.profilePhotoUrl} alt="صورة الملف الشخصي" />
+          : <span className="settings-avatar">{(profile.displayName || 'ل').trim().slice(0, 1)}</span>}
         <span className="settings-avatar-edit">✎</span>
       </button>
-      <div className="settings-profile-copy"><span className="settings-kicker">حسابك في لَمّة</span><h2>{profile.displayName}</h2><p dir="ltr">@{profile.username}</p></div><span className="settings-profile-mark">LAMMA</span>
+      <div className="settings-profile-copy">
+        <span className="settings-kicker">الاسم الظاهر</span>
+        <h2>{profile.displayName}</h2>
+        <span className="settings-username-label">اسم المستخدم</span>
+        <p dir="ltr">@{profile.username}</p>
+      </div>
       <input ref={photoInput} className="settings-photo-input" type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={uploadPhoto} />
+      <div className="settings-photo-actions">
+        <button type="button" className="settings-action" onClick={() => photoInput.current?.click()} disabled={uploadingPhoto}>
+          {uploadingPhoto ? 'جارٍ رفع الصورة...' : 'تغيير الصورة'}
+        </button>
+        {profile.profilePhotoUrl && <button type="button" className="settings-action muted-action" onClick={removePhoto}>إزالة الصورة</button>}
+      </div>
     </div>
-    <div className="settings-photo-actions"><button type="button" className="settings-action" onClick={() => photoInput.current?.click()} disabled={uploadingPhoto}>{uploadingPhoto ? 'جارٍ رفع الصورة...' : profile.profilePhotoUrl ? 'تغيير الصورة' : 'تغيير الصورة'}</button>{profile.profilePhotoUrl && <button type="button" className="settings-action muted-action" onClick={async () => { try { await updateDoc(doc(db, 'profiles', uid), { profilePhotoUrl: '' }); onProfileUpdate?.({ profilePhotoUrl: '' }); notify('تمت إزالة الصورة.'); } catch (e) { notify('تعذّرت إزالة الصورة: ' + (e.code || e.message)); } }}>إزالة الصورة</button>}</div>
     <div className="settings-bio-block">
-      <div className="settings-bio-copy"><span>النبذة الشخصية</span>{editingBio ? <input className="settings-bio-input" value={bio} maxLength={80} onChange={e=>setBio(e.target.value)} placeholder="اكتب نبذة قصيرة عنك"/> : <p>{bio || 'أضف نبذة قصيرة عنك'}</p>}</div>
-      <button className="settings-bio-edit" type="button" onClick={editingBio ? saveBio : ()=>setEditingBio(true)}>{editingBio ? 'حفظ' : 'تعديل'} <span>✎</span></button>
-    </div><button type="button" className="settings-action" onClick={() => photoInput.current?.click()} disabled={uploadingPhoto}>{uploadingPhoto ? 'جارٍ رفع الصورة...' : profile.profilePhotoUrl ? 'تغيير الصورة' : 'إضافة صورة شخصية'}</button>{profile.profilePhotoUrl && <button type="button" className="settings-action muted-action" onClick={async () => { try { await updateDoc(doc(db, 'profiles', uid), { profilePhotoUrl: '' }); onProfileUpdate?.({ profilePhotoUrl: '' }); notify('تمت إزالة الصورة.'); } catch (e) { notify('تعذّرت إزالة الصورة: ' + (e.code || e.message)); } }}>إزالة الصورة</button>}</div>
+      <div className="settings-bio-copy">
+        <span>النبذة الشخصية</span>
+        {editingBio
+          ? <input className="settings-bio-input" value={bio} maxLength={80} onChange={e => setBio(e.target.value)} placeholder="اكتب نبذة قصيرة عنك" />
+          : <p>{bio || 'أضف نبذة قصيرة عنك'}</p>}
+      </div>
+      <button className="settings-bio-edit" type="button" onClick={editingBio ? saveBio : () => setEditingBio(true)}>
+        {editingBio ? 'حفظ' : 'تعديل'} <span>✎</span>
+      </button>
+    </div>
     {photoError && <p className="settings-photo-error" role="alert">{photoError}</p>}
+
+    <h2 className="settings-section-title">الإعدادات</h2>
+
     <details className="settings-group settings-accordion">
       <summary className="settings-group-head"><span className="settings-head-title"><span className="settings-head-icon">◎</span>الحساب والملف الشخصي</span><i>ACCOUNT</i></summary>
       <div className="settings-group-content">
-        <div className="settings-row"><span className="settings-icon">◉</span><span className="settings-row-copy"><b>الاسم الظاهر</b><small>{profile.displayName}</small></span></div>
-        <div className="settings-row"><span className="settings-icon">＠</span><span className="settings-row-copy"><b>اسم المستخدم</b><small dir="ltr">@{profile.username}</small></span></div>
+        <div className="settings-row"><span className="settings-row-copy"><b>الاسم الظاهر</b><small>{profile.displayName}</small></span></div>
+        <div className="settings-row"><span className="settings-row-copy"><b>اسم المستخدم</b><small dir="ltr">@{profile.username}</small></span></div>
       </div>
     </details>
+
     <details className="settings-group settings-accordion" open>
       <summary className="settings-group-head"><span className="settings-head-title"><span className="settings-head-icon">◐</span>المظهر</span><i>APPEARANCE</i></summary>
       <div className="settings-group-content">
         <div className="settings-theme-copy"><b>الوضع الليلي والعادي</b><small>اختر شكل لَمّة واحفظ تفضيلك على هذا الجهاز.</small></div>
-        <div className="theme-choice" role="group" aria-label="اختيار المظهر"><button type="button" className={theme === 'light' ? 'selected' : ''} aria-pressed={theme === 'light'} onClick={() => onThemeChange?.('light')}>عادي　☼</button><button type="button" className={theme === 'dark' ? 'selected' : ''} aria-pressed={theme === 'dark'} onClick={() => onThemeChange?.('dark')}>ليلي　☾</button></div>
+        <div className="theme-choice" role="group" aria-label="اختيار المظهر">
+          <button type="button" className={theme === 'light' ? 'selected' : ''} aria-pressed={theme === 'light'} onClick={() => onThemeChange?.('light')}>عادي　☼</button>
+          <button type="button" className={theme === 'dark' ? 'selected' : ''} aria-pressed={theme === 'dark'} onClick={() => onThemeChange?.('dark')}>ليلي　☾</button>
+        </div>
       </div>
     </details>
+
     <details className="settings-group settings-accordion">
       <summary className="settings-group-head"><span className="settings-head-title"><span className="settings-head-icon">♙</span>الخصوصية والأمان</span><i>PRIVACY</i></summary>
-      <div className="settings-group-content"><div className="settings-row"><span className="settings-row-copy"><b>حماية معلوماتك</b><small>لا تشارك بياناتك الشخصية داخل الدردشة.</small></span><span className="settings-row-alert">!</span></div></div>
+      <div className="settings-group-content">
+        <div className="settings-row"><span className="settings-row-copy"><b>حماية معلوماتك</b><small>لا تشارك بياناتك الشخصية داخل الدردشة.</small></span><span className="settings-row-alert">!</span></div>
+      </div>
     </details>
+
     <details className="settings-group settings-accordion">
       <summary className="settings-group-head"><span className="settings-head-title"><span className="settings-head-icon">♧</span>الإشعارات</span><i>NOTIFICATIONS</i></summary>
-      <div className="settings-group-content"><div className="settings-row"><span className="settings-row-copy"><b>إشعارات الرسائل والمكالمات</b><small>يمكنك تفعيل الإشعارات من زر أعلى الصفحة.</small></span><span className="settings-row-alert">⌁</span></div></div>
+      <div className="settings-group-content">
+        <div className="settings-row"><span className="settings-row-copy"><b>إشعارات الرسائل والمكالمات</b><small>يمكنك تفعيل الإشعارات من زر أعلى الصفحة.</small></span><span className="settings-row-alert">⌁</span></div>
+      </div>
     </details>
+
     <div className="settings-about"><span className="settings-about-mark">ل</span><div><b>لَمّة</b><small>مساحة تجمع الأصدقاء</small></div><span className="settings-about-version">LAMMA</span></div>
   </section>;
 }
