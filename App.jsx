@@ -173,11 +173,11 @@ function App() {
   return <div className="app-shell">
     <header className="topbar">
       <button className="brand" onClick={() => { setPage('home'); setRoomCode(''); window.history.replaceState({}, '', window.location.pathname); }} aria-label="العودة للرئيسية"><span className="brand-mark">ل</span><span>لَمّة</span></button>
-      <div className="topbar-right"><PushNotifications uid={user.uid} notify={notify} /><span className="online-dot" /><span className="top-user">{profile.displayName}</span><span className="top-handle">@{profile.username}</span></div>
+      <div className="topbar-right"><Avatar name={profile.displayName} photoUrl={profile.profilePhotoUrl} /><PushNotifications uid={user.uid} notify={notify} /><span className="online-dot" /><span className="top-user">{profile.displayName}</span><span className="top-handle">@{profile.username}</span></div>
     </header>
     {page === 'room' && roomCode
       ? <RoomView key={roomCode} code={roomCode} uid={user.uid} profile={profile} notify={notify} onLeave={() => { setPage('home'); setRoomCode(''); window.history.replaceState({}, '', window.location.pathname); }} />
-      : <HomeView uid={user.uid} profile={profile} notify={notify} onCreate={createRoom} onJoin={enterRoom} />}
+      : <HomeView uid={user.uid} profile={profile} notify={notify} onProfileUpdate={(next) => setProfile((old) => ({ ...old, ...next }))} onCreate={createRoom} onJoin={enterRoom} />}
     <CallManager uid={user.uid} profile={profile} notify={notify} />
     {toast && <div className="toast" role="status">{toast}</div>}
     <footer className="site-footer">لَمّة · العبوا باحترام، وخلي التحديات آمنة وممتعة للجميع.</footer>
@@ -467,7 +467,7 @@ function StoryBar({ uid, profile, friends, notify }) {
   </>;
 }
 
-function HomeView({ uid, profile, notify, onCreate, onJoin }) {
+function HomeView({ uid, profile, notify, onProfileUpdate, onCreate, onJoin }) {
   const [joinCode, setJoinCode] = useState(''), [busy, setBusy] = useState(false), [error, setError] = useState('');
   const [search, setSearch] = useState(''), [searching, setSearching] = useState(false), [searchResult, setSearchResult] = useState(null);
   const [friendRequests, setFriendRequests] = useState([]), [inbox, setInbox] = useState([]), [friends, setFriends] = useState([]);
@@ -544,15 +544,15 @@ function HomeView({ uid, profile, notify, onCreate, onJoin }) {
     {section === 'friends' && <section id="home-friends" className="panel friends-panel"><div className="panel-heading"><div><p className="eyebrow">العبوا سوا</p><h2>الأصدقاء <span className="count-pill">{friends.length}</span></h2></div><span className="panel-icon">♧</span></div>
       <form className="search-form" onSubmit={findFriend}><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="ابحث باسم المستخدم" dir="ltr" /><button className="icon-btn" disabled={searching} aria-label="بحث">⌕</button></form>
       {searchResult?.error && <p className="inline-message">{searchResult.error}</p>}
-      {searchResult?.user && <div className="search-result"><Avatar name={searchResult.user.displayName} /><div className="friend-details"><b>{searchResult.user.displayName}</b><span dir="ltr">@{searchResult.user.username}</span></div>{searchResult.connected ? <span className="status-chip">صديق</span> : searchResult.incoming?.status === 'pending' ? <span className="status-chip">أرسل لك طلبًا</span> : searchResult.outgoing?.status === 'pending' ? <span className="status-chip">تم الإرسال</span> : <button className="tiny-primary" onClick={sendRequest} disabled={sendingRequest}>＋ إضافة</button>}</div>}
+      {searchResult?.user && <div className="search-result"><Avatar name={searchResult.user.displayName} photoUrl={searchResult.user.profilePhotoUrl} /><div className="friend-details"><b>{searchResult.user.displayName}</b><span dir="ltr">@{searchResult.user.username}</span></div>{searchResult.connected ? <span className="status-chip">صديق</span> : searchResult.incoming?.status === 'pending' ? <span className="status-chip">أرسل لك طلبًا</span> : searchResult.outgoing?.status === 'pending' ? <span className="status-chip">تم الإرسال</span> : <button className="tiny-primary" onClick={sendRequest} disabled={sendingRequest}>＋ إضافة</button>}</div>}
       <div className="subheading"><span>طلبات الصداقة</span>{pendingInbox.length > 0 && <b>{pendingInbox.length}</b>}</div>
       {pendingInbox.length === 0 ? <p className="empty-small">لا توجد طلبات جديدة.</p> : pendingInbox.map((r) => <div className="request-row" key={r.id}><div className="avatar mini">{r.fromUsername?.slice(0, 1)?.toUpperCase() || '؟'}</div><div className="friend-details"><b>@{r.fromUsername}</b><span>طلب إضافتك</span></div><button className="tiny-primary" onClick={() => acceptRequest(r)}>قبول</button><button className="tiny-ghost" onClick={() => rejectRequest(r)}>×</button></div>)}
       <div className="subheading"><span>قائمة أصدقائك</span><span className="live-legend"><i /> متصل الآن</span></div>
-      {friends.length === 0 ? <div className="empty-state"><span>👋</span><p>أضف أصدقاءك باسم المستخدم حتى تتمكنوا من اللعب معًا.</p></div> : friends.map((f) => { const online = f.onlineUntil?.toMillis?.() > Date.now(); return <div className="friend-row" key={f.uid}><Avatar name={f.displayName} online={online} /><div className="friend-details"><b>{f.displayName}</b><span dir="ltr">@{f.username}</span></div><span className={`friend-status ${online ? 'is-online' : ''}`}>{online ? 'متصل' : 'غير متصل'}</span><button className="tiny-primary" onClick={() => setActiveChat(f)}>💬 محادثة</button><button className="tiny-ghost" title="حذف الصديق" onClick={() => removeFriend(f.uid)}>⋯</button></div>; })}
+      {friends.length === 0 ? <div className="empty-state"><span>👋</span><p>أضف أصدقاءك باسم المستخدم حتى تتمكنوا من اللعب معًا.</p></div> : friends.map((f) => { const online = f.onlineUntil?.toMillis?.() > Date.now(); return <div className="friend-row" key={f.uid}><Avatar name={f.displayName} online={online} photoUrl={f.profilePhotoUrl} /><div className="friend-details"><b>{f.displayName}</b><span dir="ltr">@{f.username}</span></div><span className={`friend-status ${online ? 'is-online' : ''}`}>{online ? 'متصل' : 'غير متصل'}</span><button className="tiny-primary" onClick={() => setActiveChat(f)}>💬 محادثة</button><button className="tiny-ghost" title="حذف الصديق" onClick={() => removeFriend(f.uid)}>⋯</button></div>; })}
       {pendingOut.length > 0 && <p className="pending-note">لديك {pendingOut.length} طلب صداقة قيد الانتظار.</p>}
     </section>}
-    {section === 'messages' && <section className="panel friends-panel"><div className="panel-heading"><div><p className="eyebrow">تواصل خاص</p><h2>المحادثات</h2></div><span className="panel-icon">▤</span></div>{friends.length===0?<p className="empty-small">أضف أصدقاء أولًا لتبدأ محادثة.</p>:friends.map(f=><div className="friend-row" key={f.uid}><Avatar name={f.displayName} online={f.onlineUntil?.toMillis?.()>Date.now()}/><div className="friend-details"><b>{f.displayName}</b><span dir="ltr">@{f.username}</span></div><button className="tiny-primary" onClick={()=>setActiveChat(f)}>فتح المحادثة</button></div>)}</section>}
-    {section === 'settings' && <SettingsView profile={profile} uid={uid} notify={notify} />}
+    {section === 'messages' && <section className="panel friends-panel"><div className="panel-heading"><div><p className="eyebrow">تواصل خاص</p><h2>المحادثات</h2></div><span className="panel-icon">▤</span></div>{friends.length===0?<p className="empty-small">أضف أصدقاء أولًا لتبدأ محادثة.</p>:friends.map(f=><div className="friend-row" key={f.uid}><Avatar name={f.displayName} online={f.onlineUntil?.toMillis?.()>Date.now()} photoUrl={f.profilePhotoUrl}/><div className="friend-details"><b>{f.displayName}</b><span dir="ltr">@{f.username}</span></div><button className="tiny-primary" onClick={()=>setActiveChat(f)}>فتح المحادثة</button></div>)}</section>}
+    {section === 'settings' && <SettingsView profile={profile} uid={uid} notify={notify} onProfileUpdate={onProfileUpdate} />}
     {section === 'calls' && <section className="panel friends-panel"><div className="panel-heading"><div><p className="eyebrow">اتصال بالأصدقاء</p><h2>المكالمات</h2></div><span className="panel-icon">☎</span></div>{friends.length===0?<p className="empty-small">أضف أصدقاء لتتمكن من الاتصال بهم.</p>:friends.map(f=><div className="friend-row" key={f.uid}><Avatar name={f.displayName} online={f.onlineUntil?.toMillis?.()>Date.now()}/><div className="friend-details"><b>{f.displayName}</b><span>{f.onlineUntil?.toMillis?.()>Date.now()?'متصل الآن':'غير متصل'}</span></div><button className="tiny-primary" onClick={()=>startCall(f,'audio')}>☎ صوتي</button><button className="tiny-ghost" onClick={()=>startCall(f,'video')}>فيديو</button></div>)}</section>}
     <HomeDock active={section} onChange={setSection} />
     {activeChat && <PrivateChat uid={uid} profile={profile} friend={activeChat} notify={notify} onClose={() => setActiveChat(null)} />}
@@ -576,31 +576,65 @@ function HomeDock({ active, onChange }) {
   </nav>;
 }
 
-function SettingsView({ profile, uid, notify }) {
+function SettingsView({ profile, uid, notify, onProfileUpdate }) {
   const [bio, setBio] = useState(profile.bio || '');
   const [editingBio, setEditingBio] = useState(false);
-  const [messageAlerts, setMessageAlerts] = useState(true);
-  const [callAlerts, setCallAlerts] = useState(true);
-  const [privacy, setPrivacy] = useState('friends');
-  const [appearance, setAppearance] = useState('dark');
-  const saveBio = async () => { try { await updateDoc(doc(db, 'profiles', uid), { bio: bio.trim().slice(0, 80) }); setEditingBio(false); notify('تم حفظ النبذة.'); } catch (e) { notify('تعذّر حفظ النبذة: ' + (e.code || e.message)); } };
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  const [photoError, setPhotoError] = useState('');
+  const photoInput = useRef(null);
+  const cloudName = import.meta.env.VITE_CLOUDINARY_CLOUD_NAME || '';
+  const uploadPreset = import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET || '';
+  const saveBio = async () => {
+    try {
+      const nextBio = bio.trim().slice(0, 80);
+      await updateDoc(doc(db, 'profiles', uid), { bio: nextBio });
+      onProfileUpdate?.({ bio: nextBio });
+      setEditingBio(false);
+      notify('تم حفظ النبذة.');
+    } catch (e) { notify('تعذّر حفظ النبذة: ' + (e.code || e.message)); }
+  };
+  const uploadPhoto = async (event) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file || uploadingPhoto) return;
+    if (!file.type.startsWith('image/')) { setPhotoError('اختر صورة بصيغة JPG أو PNG أو WebP.'); return; }
+    if (file.size > 5 * 1024 * 1024) { setPhotoError('حجم الصورة يجب ألا يتجاوز 5 ميجابايت.'); return; }
+    if (!cloudName || !uploadPreset) { setPhotoError('خدمة رفع الصور غير مهيأة حاليًا.'); return; }
+    setUploadingPhoto(true); setPhotoError('');
+    try {
+      const body = new FormData();
+      body.append('file', file);
+      body.append('upload_preset', uploadPreset);
+      const response = await fetch(`https://api.cloudinary.com/v1_1/${encodeURIComponent(cloudName)}/image/upload`, { method: 'POST', body });
+      const result = await response.json();
+      if (!response.ok || !result?.secure_url) throw new Error(result?.error?.message || 'تعذّر رفع الصورة.');
+      const profilePhotoUrl = result.secure_url;
+      await updateDoc(doc(db, 'profiles', uid), { profilePhotoUrl });
+      onProfileUpdate?.({ profilePhotoUrl });
+      notify('تم تحديث صورة الملف الشخصي.');
+    } catch (e) {
+      setPhotoError(e.message || 'تعذّر تحديث الصورة.');
+      notify('فشل تحديث صورة الملف الشخصي.');
+    } finally { setUploadingPhoto(false); }
+  };
   return <section className="settings-page" dir="rtl">
-    <div className="settings-profile-card"><div className="settings-avatar">{(profile.displayName || 'ل').trim().slice(0,1)}</div><div className="settings-profile-copy"><span className="settings-kicker">حسابك في لَمّة</span><h2>{profile.displayName}</h2><p dir="ltr">@{profile.username}</p></div><span className="settings-profile-mark">LAMMA</span></div>
+    <div className="settings-profile-card">
+      <button type="button" className="settings-avatar-button" onClick={() => photoInput.current?.click()} disabled={uploadingPhoto} aria-label="تغيير صورة الملف الشخصي">
+        {profile.profilePhotoUrl ? <img className="settings-avatar-image" src={profile.profilePhotoUrl} alt="صورة الملف الشخصي" /> : <span className="settings-avatar">{(profile.displayName || 'ل').trim().slice(0,1)}</span>}
+        <span className="settings-avatar-edit">✎</span>
+      </button>
+      <div className="settings-profile-copy"><span className="settings-kicker">حسابك في لَمّة</span><h2>{profile.displayName}</h2><p dir="ltr">@{profile.username}</p></div><span className="settings-profile-mark">LAMMA</span>
+      <input ref={photoInput} className="settings-photo-input" type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={uploadPhoto} />
+    </div>
+    <div className="settings-photo-actions"><button type="button" className="settings-action" onClick={() => photoInput.current?.click()} disabled={uploadingPhoto}>{uploadingPhoto ? 'جارٍ رفع الصورة...' : profile.profilePhotoUrl ? 'تغيير الصورة' : 'إضافة صورة شخصية'}</button>{profile.profilePhotoUrl && <button type="button" className="settings-action muted-action" onClick={async () => { try { await updateDoc(doc(db, 'profiles', uid), { profilePhotoUrl: '' }); onProfileUpdate?.({ profilePhotoUrl: '' }); notify('تمت إزالة الصورة.'); } catch (e) { notify('تعذّرت إزالة الصورة: ' + (e.code || e.message)); } }}>إزالة الصورة</button>}</div>
+    {photoError && <p className="settings-photo-error" role="alert">{photoError}</p>}
     <section className="settings-group"><div className="settings-group-head"><span>الحساب والملف الشخصي</span><i>ACCOUNT</i></div>
       <div className="settings-row"><span className="settings-icon">◉</span><span className="settings-row-copy"><b>الاسم الظاهر</b><small>{profile.displayName}</small></span></div>
       <div className="settings-row"><span className="settings-icon">＠</span><span className="settings-row-copy"><b>اسم المستخدم</b><small dir="ltr">@{profile.username}</small></span></div>
       <div className="settings-row"><span className="settings-icon">✎</span><span className="settings-row-copy"><b>النبذة الشخصية</b>{editingBio ? <input className="settings-bio-input" value={bio} maxLength={80} onChange={e=>setBio(e.target.value)} placeholder="اكتب نبذة قصيرة عنك"/> : <small>{bio || 'أضف نبذة قصيرة عنك'}</small>}</span><button className="settings-action" onClick={editingBio ? saveBio : ()=>setEditingBio(true)}>{editingBio ? 'حفظ' : 'تعديل'}</button></div>
-      <div className="settings-row"><span className="settings-icon">▧</span><span className="settings-row-copy"><b>صورة الملف الشخصي</b><small>تخصيص الصورة الشخصية — سيتم تفعيل رفع الصور لاحقًا</small></span></div>
     </section>
-    <section className="settings-group"><div className="settings-group-head"><span>الخصوصية والأمان</span><i>PRIVACY</i></div>
-      <div className="settings-row"><span className="settings-icon">◇</span><span className="settings-row-copy"><b>من يمكنه التواصل معك</b><small>إعداد مبدئي للخصوصية</small></span><select className="settings-select" value={privacy} onChange={e=>setPrivacy(e.target.value)}><option value="friends">الأصدقاء</option><option value="everyone">الجميع</option></select></div>
-      <div className="settings-row"><span className="settings-icon">⌑</span><span className="settings-row-copy"><b>حماية معلوماتك</b><small>لا تشارك بياناتك الشخصية داخل الدردشة.</small></span></div>
-    </section>
-    <section className="settings-group"><div className="settings-group-head"><span>الإشعارات</span><i>NOTIFICATIONS</i></div>
-      <div className="settings-row"><span className="settings-icon">⌁</span><span className="settings-row-copy"><b>إشعارات الرسائل</b><small>تنبيهات الرسائل الجديدة</small></span><button className={'settings-switch '+(messageAlerts?'on':'')} role="switch" aria-checked={messageAlerts} onClick={()=>setMessageAlerts(v=>!v)}><span/></button></div>
-      <div className="settings-row"><span className="settings-icon">◉</span><span className="settings-row-copy"><b>إشعارات المكالمات</b><small>تنبيهات المكالمات الواردة</small></span><button className={'settings-switch '+(callAlerts?'on':'')} role="switch" aria-checked={callAlerts} onClick={()=>setCallAlerts(v=>!v)}><span/></button></div>
-    </section>
-    <section className="settings-group"><div className="settings-group-head"><span>المظهر</span><i>APPEARANCE</i></div><div className="settings-row"><span className="settings-icon">◐</span><span className="settings-row-copy"><b>نمط العرض</b><small>اختيار مظهر التطبيق</small></span><div className="settings-choice"><button className={appearance==='dark'?'selected':''} onClick={()=>setAppearance('dark')}>داكن</button><button className={appearance==='light'?'selected':''} onClick={()=>setAppearance('light')}>فاتح</button></div></div></section>
+    <section className="settings-group"><div className="settings-group-head"><span>الخصوصية والأمان</span><i>PRIVACY</i></div><div className="settings-row"><span className="settings-icon">⌑</span><span className="settings-row-copy"><b>حماية معلوماتك</b><small>لا تشارك بياناتك الشخصية داخل الدردشة.</small></span></div></section>
+    <section className="settings-group"><div className="settings-group-head"><span>الإشعارات</span><i>NOTIFICATIONS</i></div><div className="settings-row"><span className="settings-icon">⌁</span><span className="settings-row-copy"><b>إشعارات الرسائل والمكالمات</b><small>يمكنك تفعيل الإشعارات من زر أعلى الصفحة.</small></span></div></section>
     <div className="settings-about"><span className="settings-about-mark">ل</span><div><b>لَمّة</b><small>مساحة تجمع الأصدقاء</small></div><span className="settings-about-version">LAMMA</span></div>
   </section>;
 }
@@ -626,7 +660,7 @@ function PrivateChat({ uid, profile, friend, notify, onClose }) {
   const startCall = (type) => window.dispatchEvent(new CustomEvent('lamma-start-call', { detail: { friend, type } }));
   return <div role="dialog" aria-modal="true" aria-label={`محادثة مع ${friend.displayName}`} style={{ position: 'fixed', inset: 0, zIndex: 9998, background: 'rgba(0,0,0,.65)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 12 }} onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
     <section style={{ width: '100%', maxWidth: 480, height: 'min(650px,90vh)', background: 'var(--panel,#fff)', color: 'inherit', borderRadius: 18, display: 'flex', flexDirection: 'column', overflow: 'hidden', boxShadow: '0 15px 50px rgba(0,0,0,.3)' }}>
-      <header style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: 16, borderBottom: '1px solid rgba(128,128,128,.25)' }}><div style={{ display: 'flex', alignItems: 'center', gap: 10 }}><Avatar name={friend.displayName} online={friend.onlineUntil?.toMillis?.() > Date.now()} /><div><b>{friend.displayName}</b><div style={{ fontSize: 12, opacity: .7 }} dir="ltr">@{friend.username}</div></div></div><button type="button" className="tiny-ghost" onClick={onClose}>✕</button></header>
+      <header style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: 16, borderBottom: '1px solid rgba(128,128,128,.25)' }}><div style={{ display: 'flex', alignItems: 'center', gap: 10 }}><Avatar name={friend.displayName} online={friend.onlineUntil?.toMillis?.() > Date.now()} photoUrl={friend.profilePhotoUrl} /><div><b>{friend.displayName}</b><div style={{ fontSize: 12, opacity: .7 }} dir="ltr">@{friend.username}</div></div></div><button type="button" className="tiny-ghost" onClick={onClose}>✕</button></header>
       <div style={{ display: 'flex', gap: 8, padding: '10px 12px', borderBottom: '1px solid rgba(128,128,128,.2)' }}><button type="button" className="tiny-primary" onClick={() => startCall('audio')}>📞 اتصال صوتي</button><button type="button" className="tiny-primary" onClick={() => startCall('video')}>🎥 اتصال فيديو</button></div>
       <div style={{ flex: 1, overflowY: 'auto', padding: 14, display: 'flex', flexDirection: 'column', gap: 10 }}>
         {messages.length === 0 ? <div style={{ margin: 'auto', textAlign: 'center', opacity: .7 }}><div style={{ fontSize: 32 }}>💬</div><p>ابدأ محادثة خاصة مع {friend.displayName}.</p></div> : messages.map((m) => { const mine = m.fromUid === uid; return <div key={m.id} style={{ alignSelf: mine ? 'flex-end' : 'flex-start', maxWidth: '85%', padding: '10px 13px', borderRadius: 14, background: mine ? 'var(--primary,#6555d9)' : 'rgba(128,128,128,.16)', color: mine ? '#fff' : 'inherit', overflowWrap: 'anywhere' }}><p style={{ margin: 0, whiteSpace: 'pre-wrap' }}>{m.text}</p><div style={{ fontSize: 10, opacity: .7, textAlign: 'end', marginTop: 5 }}>{timeLabel(m.createdAt)}</div></div>; })}
@@ -933,6 +967,6 @@ function RoomView({ code, uid, profile, notify, onLeave }) {
       <section className="side-card chat-card"><div className="side-heading"><h3>دردشة الغرفة</h3><span className="live-legend"><i/> مباشرة</span></div><div className="chat-messages">{messages.length===0?<div className="chat-empty"><span>💬</span><p>تحدثوا معًا داخل الغرفة.</p></div>:messages.map(m=><div className={`chat-message ${m.uid===uid?'mine':''}`} key={m.id}><div className="chat-meta"><b>{m.uid===uid?'أنت':m.displayName||`@${m.username}`}</b><time>{timeLabel(m.createdAt)}</time></div><p>{m.text}</p></div>)}</div><form className="chat-form" onSubmit={sendMessage}><input value={chatText} onChange={e=>setChatText(e.target.value)} placeholder="اكتب رسالة أو وصفًا..." maxLength={300}/><button disabled={!chatText.trim()} aria-label="إرسال">➤</button></form><p className="chat-warning">رسائل نصية فقط · لا تشارك معلوماتك الخاصة.</p></section></aside></div>
   </main>;
 }
-function Avatar({ name, online = false }) { const letter = (name || '?').trim().slice(0, 1); return <span className={`avatar ${online ? 'avatar-online' : ''}`}>{letter}</span>; }
+function Avatar({ name, online = false, photoUrl = '' }) { const letter = (name || '?').trim().slice(0, 1); return <span className={`avatar ${online ? 'avatar-online' : ''}`}>{photoUrl ? <img src={photoUrl} alt="" /> : letter}</span>; }
 
 export default App;
