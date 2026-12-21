@@ -931,6 +931,7 @@ function CallGlyph({ name }) {
     speakerOff: <><path d="M3 9v6h4l5 4V5L7 9H3Z" /><path d="m17 9 5 6m0-6-5 6" /></>,
     camera: <><rect x="3" y="6.5" width="13" height="11" rx="2" /><path d="m16 10 5-3v10l-5-3" /></>,
     cameraOff: <><rect x="3" y="6.5" width="13" height="11" rx="2" /><path d="m16 10 5-3v10l-5-3M3 3l18 18" /></>,
+    flip: <><path d="M7 7h10l-3-3M17 17H7l3 3" /><path d="M17 7 20 4M7 17l-3 3" /><path d="M4 10V7h3M20 14v3h-3" /></>,
     lockPhone: <><path d="M7 3.5a2 2 0 0 1 2-1h2a2 2 0 0 1 2 2v3" /><path d="M6 5v2.5c0 6 4.5 10.5 10.5 10.5H18" /><rect x="15" y="3" width="7" height="7" rx="1.5" /><path d="M17 3V2a1.5 1.5 0 0 1 3 0v1" /></>,
   };
   const rotatePhone = name === 'phone' ? { transform: 'rotate(135deg)' } : undefined;
@@ -1067,6 +1068,27 @@ function CallManager({ uid, profile, notify }) {
   };
   const toggleMute = () => { const next = !muted; localStreamRef.current?.getAudioTracks().forEach((t) => { t.enabled = !next; }); setMuted(next); };
   const toggleCamera = () => { const next = !cameraOff; localStreamRef.current?.getVideoTracks().forEach((t) => { t.enabled = !next; }); setCameraOff(next); };
+  const flipCamera = async () => {
+    const stream = localStreamRef.current;
+    const oldTrack = stream?.getVideoTracks?.()[0];
+    if (!stream || !oldTrack || !navigator.mediaDevices?.getUserMedia) { notify('الكاميرا غير جاهزة للتبديل الآن.'); return; }
+    const currentFacing = oldTrack.getSettings?.().facingMode;
+    const nextFacing = currentFacing === 'environment' ? 'user' : 'environment';
+    try {
+      const cameraStream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: nextFacing } } });
+      const nextTrack = cameraStream.getVideoTracks()[0];
+      if (!nextTrack) throw new Error('لم يتم العثور على كاميرا أخرى.');
+      const sender = peerRef.current?.getSenders?.().find((item) => item.track?.kind === 'video');
+      if (sender) await sender.replaceTrack(nextTrack);
+      stream.removeTrack(oldTrack);
+      stream.addTrack(nextTrack);
+      oldTrack.stop();
+      if (localVideoRef.current) { localVideoRef.current.srcObject = stream; await localVideoRef.current.play?.().catch(() => {}); }
+      setCameraOff(false);
+    } catch (e) {
+      notify(e.name === 'NotAllowedError' ? 'اسمح للمتصفح باستخدام الكاميرا.' : (e.message || 'تعذّر قلب الكاميرا.'));
+    }
+  };
 
   const peerName = active?.peerName || incoming?.callerName || 'صديقك';
   const callStatus = incoming && !active
@@ -1116,6 +1138,7 @@ function CallManager({ uid, profile, notify }) {
         <button type="button" className="lamma-call-action end" onClick={endCall} aria-label="إنهاء المكالمة"><span><CallGlyph name="phone" /></span><small>إنهاء المكالمة</small></button>
         <button type="button" className={`lamma-call-action ${!speakerOn ? 'selected' : ''}`} onClick={toggleSpeaker} aria-label={speakerOn ? 'إيقاف مكبر الصوت' : 'تشغيل مكبر الصوت'}><span><CallGlyph name={speakerOn ? 'speaker' : 'speakerOff'} /></span><small>{speakerOn ? 'مكبر الصوت' : 'تشغيل مكبر الصوت'}</small></button>
         {active.type === 'video' && <button type="button" className={`lamma-call-action camera ${cameraOff ? 'selected' : ''}`} onClick={toggleCamera} aria-label={cameraOff ? 'تشغيل الكاميرا' : 'إيقاف الكاميرا'}><span><CallGlyph name={cameraOff ? 'cameraOff' : 'camera'} /></span><small>{cameraOff ? 'تشغيل الكاميرا' : 'إيقاف الكاميرا'}</small></button>}
+        {active.type === 'video' && <button type="button" className="lamma-call-action camera-flip" onClick={flipCamera} aria-label="قلب الكاميرا"><span><CallGlyph name="flip" /></span><small>قلب الكاميرا</small></button>}
       </div>
     </div>}
   </>;
