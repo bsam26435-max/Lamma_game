@@ -941,7 +941,7 @@ function CallGlyph({ name }) {
 /* مدير المكالمات: WebRTC + Firestore signaling */
 function CallManager({ uid, profile, notify }) {
   const [incoming, setIncoming] = useState(null), [active, setActive] = useState(null), [muted, setMuted] = useState(false), [cameraOff, setCameraOff] = useState(false), [speakerOn, setSpeakerOn] = useState(true), [remoteReady, setRemoteReady] = useState(false);
-  const peerRef = useRef(null), localStreamRef = useRef(null), remoteStreamRef = useRef(null), callUnsubsRef = useRef([]), localVideoRef = useRef(null), remoteVideoRef = useRef(null), audioRef = useRef(null), mountedCallRef = useRef(null);
+  const peerRef = useRef(null), localStreamRef = useRef(null), remoteStreamRef = useRef(null), callUnsubsRef = useRef([]), localVideoRef = useRef(null), remoteVideoRef = useRef(null), audioRef = useRef(null), mountedCallRef = useRef(null), cameraFacingRef = useRef('user');
   const cleanup = () => {
     callUnsubsRef.current.forEach((u) => { try { u(); } catch {} }); callUnsubsRef.current = [];
     if (peerRef.current) { try { peerRef.current.ontrack = null; peerRef.current.onicecandidate = null; peerRef.current.close(); } catch {} peerRef.current = null; }
@@ -1012,6 +1012,7 @@ function CallManager({ uid, profile, notify }) {
       if (!navigator.mediaDevices?.getUserMedia) throw new Error('المتصفح لا يدعم المكالمات أو يجب فتح الموقع عبر HTTPS.');
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: type === 'video' });
       localStreamRef.current = stream;
+      cameraFacingRef.current = stream.getVideoTracks()[0]?.getSettings?.().facingMode || 'user';
       const pc = await preparePeer('pending', 'caller');
       stream.getTracks().forEach((track) => pc.addTrack(track, stream));
       const offer = await pc.createOffer();
@@ -1048,6 +1049,7 @@ function CallManager({ uid, profile, notify }) {
       if (!navigator.mediaDevices?.getUserMedia) throw new Error('يجب فتح الموقع عبر HTTPS ومتصفح يدعم المكالمات.');
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: call.type === 'video' });
       localStreamRef.current = stream;
+      cameraFacingRef.current = stream.getVideoTracks()[0]?.getSettings?.().facingMode || 'user';
       const pc = await preparePeer(call.id, 'callee'); stream.getTracks().forEach((t) => pc.addTrack(t, stream));
       await pc.setRemoteDescription(new RTCSessionDescription(call.offer));
       const answer = await pc.createAnswer(); await pc.setLocalDescription(answer);
@@ -1072,21 +1074,40 @@ function CallManager({ uid, profile, notify }) {
     const stream = localStreamRef.current;
     const oldTrack = stream?.getVideoTracks?.()[0];
     if (!stream || !oldTrack || !navigator.mediaDevices?.getUserMedia) { notify('الكاميرا غير جاهزة للتبديل الآن.'); return; }
-    const currentFacing = oldTrack.getSettings?.().facingMode;
+    const reportedFacing = oldTrack.getSettings?.().facingMode;
+    const currentFacing = reportedFacing || cameraFacingRef.current || 'user';
     const nextFacing = currentFacing === 'environment' ? 'user' : 'environment';
+    let nextTrack = null;
     try {
-      const cameraStream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: nextFacing } } });
-      const nextTrack = cameraStream.getVideoTracks()[0];
+      let cameraStream;
+      try {
+        cameraStream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { exact: nextFacing } } });
+      } catch {
+        const devices = await navigator.mediaDevices.enumerateDevices?.() || [];
+        const oldDeviceId = oldTrack.getSettings?.().deviceId;
+        const otherCamera = devices.find((device) => device.kind === 'videoinput' && device.deviceId && device.deviceId !== oldDeviceId);
+        if (otherCamera) {
+          cameraStream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { deviceId: { exact: otherCamera.deviceId } } });
+        } else {
+          cameraStream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: nextFacing } } });
+        }
+      }
+      nextTrack = cameraStream.getVideoTracks()[0];
       if (!nextTrack) throw new Error('لم يتم العثور على كاميرا أخرى.');
       const sender = peerRef.current?.getSenders?.().find((item) => item.track?.kind === 'video');
       if (sender) await sender.replaceTrack(nextTrack);
       stream.removeTrack(oldTrack);
       stream.addTrack(nextTrack);
       oldTrack.stop();
-      if (localVideoRef.current) { localVideoRef.current.srcObject = stream; await localVideoRef.current.play?.().catch(() => {}); }
+      cameraFacingRef.current = nextFacing;
+      if (localVideoRef.current) {
+        localVideoRef.current.srcObject = stream;
+        await localVideoRef.current.play?.().catch(() => {});
+      }
       setCameraOff(false);
     } catch (e) {
-      notify(e.name === 'NotAllowedError' ? 'اسمح للمتصفح باستخدام الكاميرا.' : (e.message || 'تعذّر قلب الكاميرا.'));
+      nextTrack?.stop();
+      notify(e.name === 'NotAllowedError' ? 'اسمح للمتصفح باستخدام الكاميرا.' : (e.message || 'تعذّر قلب الكاميرا. تأكد من وجود كاميرا أخرى.'));
     }
   };
 
