@@ -178,7 +178,6 @@ function App() {
   if (!profile) return <><ProfileSetup onSubmit={finishProfile} /><CreatorCredit /></>;
 
   return <div className="app-shell" data-theme={theme}>
-    <div className="creator-top-wrap"><CreatorCredit /></div>
     <header className="topbar">
       <button className="brand" onClick={() => { setPage('home'); setRoomCode(''); window.history.replaceState({}, '', window.location.pathname); }} aria-label="العودة للرئيسية"><span className="brand-mark">ل</span><span>لَمّة</span></button>
       <div className="topbar-right"><Avatar name={profile.displayName} photoUrl={profile.profilePhotoUrl} /><PushNotifications uid={user.uid} notify={notify} /><span className="online-dot" /><span className="top-user">{profile.displayName}</span><span className="top-handle">@{profile.username}</span></div>
@@ -550,6 +549,7 @@ function HomeView({ uid, profile, notify, onProfileUpdate, onCreate, onJoin, the
     <div className="section-page-heading"><p className="eyebrow">لَمّة · مع أصحابك</p><h1>{pageTitle}</h1></div>
     {section === 'home' && <><StoryBar uid={uid} profile={profile} friends={friends} notify={notify} />
       <section className="panel home-welcome"><h2>أهلًا بك في لَمّة، {profile.displayName}</h2><p className="muted">مكانكم للعب والتواصل مع الأصدقاء.</p><button className="primary-btn" onClick={() => setSection('rooms')}>ابدأ من الغرف ←</button></section>
+      <div className="creator-top-wrap"><CreatorCredit /></div>
       <div className="safety-strip"><span>🛡️</span><p>الغرف بالدعوة فقط. لا تشارك بياناتك الشخصية، واستخدم الدردشة مع الأشخاص الذين تعرفهم.</p></div>
     </>}
     {section === 'rooms' && <section id="home-rooms" className="hero-card"><div className="hero-copy"><p className="eyebrow">وقت اللمة بدأ</p><h2>اجمع أصحابك،<br /><span>والتحدي علينا!</span></h2><p className="hero-sub">غرف خاصة، رسم وتخمين، اكتشف من الجاسوس، ودردشة مباشرة مع أصحابك.</p><div className="hero-actions"><button className="primary-btn" onClick={create} disabled={busy}>{busy ? 'جارٍ إنشاء الغرفة...' : '＋ أنشئ غرفة'}</button><form className="join-form" onSubmit={join}><input value={joinCode} onChange={(e) => setJoinCode(e.target.value.toUpperCase())} placeholder="كود الغرفة" maxLength={6} dir="ltr" /><button className="secondary-btn" disabled={busy || joinCode.length !== 6}>دخول</button></form></div>{error && <p className="error-text">{error}</p>}</div><div className="hero-art" aria-hidden="true"><div className="orbit orbit-one" /><div className="orbit orbit-two" /><div className="floating-card card-a">⚡ أسرع إجابة</div><div className="floating-card card-b">🏆 نقاط ومنافسة</div><div className="game-token">ل</div><span className="spark spark-a">✦</span><span className="spark spark-b">✧</span></div></section>}
