@@ -1,3 +1,4 @@
+.creator-top-wrap { display:flex; justify-content:center; width:100%; padding:12px 12px 0; }
 @import url('https://fonts.googleapis.com/css2?family=Alexandria:wght@300;400;500;600;700;800&family=Cairo:wght@400;500;600;700;800&display=swap');
 
 :root {
@@ -1556,6 +1557,6 @@ html[data-theme="light"] body {
   html.lamma-settings-active .app-shell .theme-choice button { min-height:40px; font-size:12px; }
 }
 
-.site-footer .creator-credit-global { display:flex; align-items:center; justify-content:center; gap:7px; width:max-content; max-width:100%; margin:2px auto 0; padding:7px 12px; border:1px solid rgba(190,160,255,.65); border-radius:999px; background:rgba(91,55,145,.24); color:#f5d98b; font-size:11px; font-weight:800; letter-spacing:.2px; text-transform:uppercase; text-shadow:0 1px 5px rgba(0,0,0,.45); }
-.app-shell[data-theme="light"] .site-footer .creator-credit-global { color:#48216f; background:rgba(113,73,160,.10); border-color:rgba(91,55,145,.4); text-shadow:none; }
+.creator-top-wrap .creator-credit-global { display:flex; align-items:center; justify-content:center; gap:7px; width:max-content; max-width:100%; margin:2px auto 0; padding:7px 12px; border:1px solid rgba(190,160,255,.65); border-radius:999px; background:rgba(91,55,145,.24); color:#f5d98b; font-size:11px; font-weight:800; letter-spacing:.2px; text-transform:uppercase; text-shadow:0 1px 5px rgba(0,0,0,.45); }
+.app-shell[data-theme="light"] .creator-top-wrap .creator-credit-global { color:#48216f; background:rgba(113,73,160,.10); border-color:rgba(91,55,145,.4); text-shadow:none; }
 .copyright-mark { display:inline-flex; align-items:center; justify-content:center; width:17px; height:17px; flex:0 0 17px; border:1px solid currentColor; border-radius:50%; font:700 11px/1 Arial,sans-serif; text-transform:none; }
