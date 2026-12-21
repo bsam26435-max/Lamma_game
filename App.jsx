@@ -737,6 +737,8 @@ function SettingsView({ profile, uid, notify, onProfileUpdate, theme, onThemeCha
 /* نافذة المحادثة الخاصة مع أزرار الاتصال */
 function PrivateChat({ uid, profile, friend, notify, onClose }) {
   const [messages, setMessages] = useState([]), [messageText, setMessageText] = useState(''), [sending, setSending] = useState(false);
+  const [recording, setRecording] = useState(false), [audioSending, setAudioSending] = useState(false);
+  const recorderRef = useRef(null), audioChunksRef = useRef([]), recordingStartedRef = useRef(0);
   const notifyRef = useRef(notify);
   useEffect(() => { notifyRef.current = notify; }, [notify]);
   const conversationId = [uid, friend.uid].sort().join('__');
@@ -753,15 +755,83 @@ function PrivateChat({ uid, profile, friend, notify, onClose }) {
       setMessageText('');
     } catch (e2) { notify('تعذّر إرسال الرسالة: ' + (e2.code || e2.message)); } finally { setSending(false); }
   };
+  const startVoiceRecording = async () => {
+    if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
+      notify('تسجيل الصوت غير مدعوم في هذا المتصفح. حدّث المتصفح أو جرّب Chrome.');
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const mimeType = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4'].find((type) => MediaRecorder.isTypeSupported(type));
+      const recorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
+      audioChunksRef.current = [];
+      recordingStartedRef.current = Date.now();
+      recorder.ondataavailable = (event) => { if (event.data?.size) audioChunksRef.current.push(event.data); };
+      recorder.onstop = async () => {
+        stream.getTracks().forEach((track) => track.stop());
+        const duration = Math.min(120, Math.max(1, Math.round((Date.now() - recordingStartedRef.current) / 1000)));
+        const blob = new Blob(audioChunksRef.current, { type: recorder.mimeType || 'audio/webm' });
+        audioChunksRef.current = [];
+        if (!blob.size) { setRecording(false); return; }
+        if (blob.size > 10 * 1024 * 1024) {
+          notify('المقطع أكبر من 10 ميجابايت. سجّل مقطعًا أقصر.');
+          setRecording(false);
+          return;
+        }
+        const cloudName = import.meta.env.VITE_CLOUDINARY_CLOUD_NAME || '';
+        const uploadPreset = import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET || '';
+        if (!cloudName || !uploadPreset) {
+          notify('رفع المقاطع الصوتية غير مهيأ. تحقق من إعدادات Cloudinary.');
+          setRecording(false);
+          return;
+        }
+        setAudioSending(true);
+        try {
+          const extension = blob.type.includes('mp4') ? 'm4a' : 'webm';
+          const body = new FormData();
+          body.append('file', blob, 'lamma-voice-' + Date.now() + '.' + extension);
+          body.append('upload_preset', uploadPreset);
+          const response = await fetch('https://api.cloudinary.com/v1_1/' + encodeURIComponent(cloudName) + '/video/upload', { method: 'POST', body });
+          const result = await response.json().catch(() => ({}));
+          if (!response.ok || !result.secure_url) throw new Error(result?.error?.message || 'فشل رفع المقطع الصوتي.');
+          await setDoc(doc(db, 'conversations', conversationId), {
+            participants: [uid, friend.uid].sort(), updatedAt: serverTimestamp(),
+            lastMessage: '🎤 مقطع صوتي', lastSenderUid: uid,
+          }, { merge: true });
+          await addDoc(collection(db, 'conversations', conversationId, 'messages'), {
+            fromUid: uid, toUid: friend.uid, type: 'audio', audioUrl: result.secure_url,
+            audioDuration: duration, text: '', createdAt: serverTimestamp(),
+          });
+          sendLammaPush(friend.uid, 'رسالة صوتية من ' + profile.displayName, '🎤 مقطع صوتي', 'message');
+        } catch (error) {
+          notify('تعذّر إرسال المقطع الصوتي: ' + (error.message || 'حاول مرة أخرى.'));
+        } finally {
+          setAudioSending(false);
+          setRecording(false);
+        }
+      };
+      recorderRef.current = recorder;
+      recorder.start();
+      setRecording(true);
+    } catch (error) {
+      notify(error.name === 'NotAllowedError' ? 'اسمح للموقع باستخدام الميكروفون لإرسال مقطع صوتي.' : 'تعذّر تشغيل الميكروفون: ' + (error.message || ''));
+    }
+  };
+  const stopVoiceRecording = () => {
+    if (recorderRef.current?.state === 'recording') recorderRef.current.stop();
+  };
+  useEffect(() => () => {
+    if (recorderRef.current?.state === 'recording') recorderRef.current.stop();
+  }, []);
   const startCall = (type) => window.dispatchEvent(new CustomEvent('lamma-start-call', { detail: { friend, type } }));
   return <div role="dialog" aria-modal="true" aria-label={`محادثة مع ${friend.displayName}`} style={{ position: 'fixed', inset: 0, zIndex: 9998, background: 'rgba(0,0,0,.65)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 12 }} onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
     <section style={{ width: '100%', maxWidth: 480, height: 'min(650px,90vh)', background: 'var(--panel,#fff)', color: 'inherit', borderRadius: 18, display: 'flex', flexDirection: 'column', overflow: 'hidden', boxShadow: '0 15px 50px rgba(0,0,0,.3)' }}>
       <header style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: 16, borderBottom: '1px solid rgba(128,128,128,.25)' }}><div style={{ display: 'flex', alignItems: 'center', gap: 10 }}><Avatar name={friend.displayName} online={friend.onlineUntil?.toMillis?.() > Date.now()} photoUrl={friend.profilePhotoUrl} /><div><b>{friend.displayName}</b><div style={{ fontSize: 12, opacity: .7 }} dir="ltr">@{friend.username}</div></div></div><button type="button" className="tiny-ghost" onClick={onClose}>✕</button></header>
       <div style={{ display: 'flex', gap: 8, padding: '10px 12px', borderBottom: '1px solid rgba(128,128,128,.2)' }}><button type="button" className="tiny-primary" onClick={() => startCall('audio')}>📞 اتصال صوتي</button><button type="button" className="tiny-primary" onClick={() => startCall('video')}>🎥 اتصال فيديو</button></div>
       <div style={{ flex: 1, overflowY: 'auto', padding: 14, display: 'flex', flexDirection: 'column', gap: 10 }}>
-        {messages.length === 0 ? <div style={{ margin: 'auto', textAlign: 'center', opacity: .7 }}><div style={{ fontSize: 32 }}>💬</div><p>ابدأ محادثة خاصة مع {friend.displayName}.</p></div> : messages.map((m) => { const mine = m.fromUid === uid; return <div key={m.id} style={{ alignSelf: mine ? 'flex-end' : 'flex-start', maxWidth: '85%', padding: '10px 13px', borderRadius: 14, background: mine ? 'var(--primary,#6555d9)' : 'rgba(128,128,128,.16)', color: mine ? '#fff' : 'inherit', overflowWrap: 'anywhere' }}><p style={{ margin: 0, whiteSpace: 'pre-wrap' }}>{m.text}</p><div style={{ fontSize: 10, opacity: .7, textAlign: 'end', marginTop: 5 }}>{timeLabel(m.createdAt)}</div></div>; })}
+        {messages.length === 0 ? <div style={{ margin: 'auto', textAlign: 'center', opacity: .7 }}><div style={{ fontSize: 32 }}>💬</div><p>ابدأ محادثة خاصة مع {friend.displayName}.</p></div> : messages.map((m) => { const mine = m.fromUid === uid; return <div key={m.id} style={{ alignSelf: mine ? 'flex-end' : 'flex-start', maxWidth: '85%', padding: '10px 13px', borderRadius: 14, background: mine ? 'var(--primary,#6555d9)' : 'rgba(128,128,128,.16)', color: mine ? '#fff' : 'inherit', overflowWrap: 'anywhere' }}>{m.type === 'audio' && m.audioUrl ? <div style={{ minWidth: 210 }}><div style={{ fontSize: 12, marginBottom: 6 }}>🎤 مقطع صوتي · {m.audioDuration || 0} ث</div><audio controls preload="none" src={m.audioUrl} style={{ width: '100%', maxWidth: 250 }} /></div> : <p style={{ margin: 0, whiteSpace: 'pre-wrap' }}>{m.text}</p>}<div style={{ fontSize: 10, opacity: .7, textAlign: 'end', marginTop: 5 }}>{timeLabel(m.createdAt)}</div></div>; })}
       </div>
-      <form onSubmit={send} style={{ display: 'flex', gap: 8, padding: 12, borderTop: '1px solid rgba(128,128,128,.25)' }}><input value={messageText} onChange={(e) => setMessageText(e.target.value)} placeholder="اكتب رسالة خاصة..." maxLength={1000} style={{ flex: 1, minWidth: 0 }} /><button className="tiny-primary" type="submit" disabled={!messageText.trim() || sending}>{sending ? '...' : 'إرسال'}</button></form>
+      <form onSubmit={send} style={{ display: 'flex', gap: 8, padding: 12, borderTop: '1px solid rgba(128,128,128,.25)', alignItems: 'center' }}><button type="button" className="tiny-ghost" onClick={recording ? stopVoiceRecording : startVoiceRecording} disabled={audioSending} aria-label={recording ? 'إيقاف التسجيل وإرساله' : 'تسجيل مقطع صوتي'} title={recording ? 'إيقاف وإرسال' : 'تسجيل صوت'} style={{ flex: '0 0 auto', minWidth: 42, color: recording ? '#e5484d' : 'inherit' }}>{recording ? '⏹️' : '🎙️'}</button><input value={messageText} onChange={(e) => setMessageText(e.target.value)} placeholder="اكتب رسالة خاصة..." maxLength={1000} style={{ flex: 1, minWidth: 0 }} /><button className="tiny-primary" type="submit" disabled={!messageText.trim() || sending || recording || audioSending}>{sending ? '...' : 'إرسال'}</button></form><p style={{ fontSize: 11, opacity: .65, textAlign: 'center', margin: '0 8px 10px' }}>{audioSending ? 'جارٍ رفع المقطع الصوتي...' : recording ? 'التسجيل جارٍ — اضغط ⏹️ لإيقافه وإرساله' : 'اضغط 🎙️ لتسجيل مقطع صوتي (حتى دقيقتين).'}</p>
       <p style={{ fontSize: 11, opacity: .65, textAlign: 'center', margin: '0 8px 10px' }}>محادثة خاصة بينكما. لا تشارك معلوماتك الشخصية.</p>
     </section>
   </div>;
