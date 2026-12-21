@@ -815,3 +815,30 @@ body {
 .avatar { overflow:hidden; }
 .avatar img { display:block;width:100%;height:100%;object-fit:cover;border-radius:inherit; }
 @media(max-width:520px) { .settings-avatar-button,.settings-avatar-button .settings-avatar,.settings-avatar-image { width:60px;height:60px;flex-basis:60px; } }
+
+
+/* Mobile viewport alignment: prevent horizontal drift and accidental overflow */
+html, body, #root {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  margin-inline: 0;
+}
+html, body {
+  overflow-x: clip;
+}
+.app-shell {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+.topbar, .home-layout, .room-layout, .site-footer {
+  margin-inline: auto;
+  max-width: calc(100% - 24px);
+}
+@media (max-width: 720px) {
+  .topbar, .home-layout, .room-layout, .site-footer {
+    width: calc(100% - 24px);
+    max-width: calc(100% - 24px);
+  }
+}
