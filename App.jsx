@@ -178,6 +178,7 @@ function App() {
   if (!profile) return <><ProfileSetup onSubmit={finishProfile} /><CreatorCredit /></>;
 
   return <div className="app-shell" data-theme={theme}>
+    <div className="creator-top-wrap"><CreatorCredit /></div>
     <header className="topbar">
       <button className="brand" onClick={() => { setPage('home'); setRoomCode(''); window.history.replaceState({}, '', window.location.pathname); }} aria-label="العودة للرئيسية"><span className="brand-mark">ل</span><span>لَمّة</span></button>
       <div className="topbar-right"><Avatar name={profile.displayName} photoUrl={profile.profilePhotoUrl} /><PushNotifications uid={user.uid} notify={notify} /><span className="online-dot" /><span className="top-user">{profile.displayName}</span><span className="top-handle">@{profile.username}</span></div>
@@ -187,7 +188,7 @@ function App() {
       : <HomeView uid={user.uid} profile={profile} notify={notify} theme={theme} onThemeChange={setTheme} onProfileUpdate={(next) => setProfile((old) => ({ ...old, ...next }))} onCreate={createRoom} onJoin={enterRoom} />}
     <CallManager uid={user.uid} profile={profile} notify={notify} />
     {toast && <div className="toast" role="status">{toast}</div>}
-    <footer className="site-footer"><span>لَمّة · العبوا باحترام، وخلي التحديات آمنة وممتعة للجميع.</span><CreatorCredit /></footer>
+    <footer className="site-footer"><span>لَمّة · العبوا باحترام، وخلي التحديات آمنة وممتعة للجميع.</span></footer>
   </div>;
 }
 
