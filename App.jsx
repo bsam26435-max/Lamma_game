@@ -813,6 +813,7 @@ function PrivateChat({ uid, profile, friend, notify, onClose }) {
       recorderRef.current = recorder;
       recorder.start();
       setRecording(true);
+      window.setTimeout(() => { if (recorder.state === 'recording') recorder.stop(); }, 120000);
     } catch (error) {
       notify(error.name === 'NotAllowedError' ? 'اسمح للموقع باستخدام الميكروفون لإرسال مقطع صوتي.' : 'تعذّر تشغيل الميكروفون: ' + (error.message || ''));
     }
