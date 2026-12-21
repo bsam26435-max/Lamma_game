@@ -842,3 +842,66 @@ html, body {
     max-width: calc(100% - 24px);
   }
 }
+
+
+/* Lamma theme preference: light is the default, dark is user-selectable */
+.theme-choice { display:flex; flex:0 0 auto; gap:4px; padding:4px; border:1px solid rgba(120,110,150,.16); border-radius:12px; background:rgba(120,110,150,.08); }
+.theme-choice button { border:0; border-radius:9px; padding:8px 10px; color:#77738b; background:transparent; font-size:10px; font-weight:750; white-space:nowrap; }
+.theme-choice button.selected { color:#fff; background:#7541df; box-shadow:0 3px 9px rgba(80,50,140,.18); }
+
+html[data-theme="dark"], html[data-theme="dark"] body { color-scheme:dark; background:#101126 !important; color:#f4f4ff; }
+html[data-theme="light"], html[data-theme="light"] body { color-scheme:light; }
+
+.app-shell[data-theme="dark"] { color:#f4f4ff; background:radial-gradient(ellipse at 15% 0%,rgba(103,83,201,.19),transparent 37%),radial-gradient(ellipse at 100% 55%,rgba(35,151,149,.10),transparent 34%),#101126; }
+.app-shell[data-theme="dark"] .topbar { border-color:rgba(255,255,255,.09); }
+.app-shell[data-theme="dark"] .brand { color:#fff; }
+.app-shell[data-theme="dark"] .topbar-right { color:#d9daee; }
+.app-shell[data-theme="dark"] .site-footer { color:#8588a8; }
+.app-shell[data-theme="dark"] .section-page-heading { border-color:rgba(255,255,255,.13); }
+.app-shell[data-theme="dark"] .section-page-heading h1,
+.app-shell[data-theme="dark"] .panel-heading h2,
+.app-shell[data-theme="dark"] .settings-profile-copy h2 { color:#f4f1ff; }
+.app-shell[data-theme="dark"] .panel,
+.app-shell[data-theme="dark"] .side-card,
+.app-shell[data-theme="dark"] .game-panel,
+.app-shell[data-theme="dark"] .story-strip,
+.app-shell[data-theme="dark"] .settings-group { color:#f0efff; background:linear-gradient(145deg,rgba(32,35,70,.96),rgba(24,26,54,.98)); border-color:rgba(255,255,255,.10); }
+.app-shell[data-theme="dark"] .settings-profile-card { background:linear-gradient(115deg,rgba(107,83,195,.25),rgba(28,31,63,.96) 62%,rgba(44,91,100,.24)); }
+.app-shell[data-theme="dark"] .settings-row { border-color:rgba(255,255,255,.07); }
+.app-shell[data-theme="dark"] .settings-row-copy b,
+.app-shell[data-theme="dark"] .settings-about { color:#e9e8f5; }
+.app-shell[data-theme="dark"] .settings-row-copy small,
+.app-shell[data-theme="dark"] .settings-profile-copy p { color:#a7a4c7; }
+.app-shell[data-theme="dark"] .search-form,
+.app-shell[data-theme="dark"] .chat-form,
+.app-shell[data-theme="dark"] .settings-bio-input { background:rgba(5,7,24,.45); border-color:rgba(255,255,255,.13); color:#f4f4ff; }
+.app-shell[data-theme="dark"] .search-form input,
+.app-shell[data-theme="dark"] .chat-form input,
+.app-shell[data-theme="dark"] input,
+.app-shell[data-theme="dark"] textarea { color:#f4f4ff; }
+.app-shell[data-theme="dark"] .friend-row,
+.app-shell[data-theme="dark"] .request-row,
+.app-shell[data-theme="dark"] .how-step { border-color:rgba(255,255,255,.10); }
+.app-shell[data-theme="dark"] .friend-details b,
+.app-shell[data-theme="dark"] .how-step b { color:#f0efff; }
+.app-shell[data-theme="dark"] .friend-details span,
+.app-shell[data-theme="dark"] .how-step p,
+.app-shell[data-theme="dark"] .empty-small,
+.app-shell[data-theme="dark"] .empty-state { color:#a5a8c8; }
+.app-shell[data-theme="dark"] .search-result { color:#eeeaff; background:rgba(148,124,255,.12); border-color:rgba(148,124,255,.20); }
+.app-shell[data-theme="dark"] .tiny-ghost { color:#d2cdec; background:rgba(255,255,255,.09); }
+.app-shell[data-theme="dark"] .story-composer,
+.app-shell[data-theme="dark"] .story-viewer { color:#f0efff; background:#191b38; border-color:rgba(255,255,255,.12); }
+.app-shell[data-theme="dark"] .story-composer > p,
+.app-shell[data-theme="dark"] .story-viewer-top button { color:#d8d4ec; }
+.app-shell[data-theme="dark"] .story-media { background:#101126; }
+.app-shell[data-theme="dark"] .home-dock { background:rgba(20,21,44,.97); border-color:rgba(255,255,255,.12); }
+.app-shell[data-theme="dark"] .dock-item { color:#aaa8c4; }
+.app-shell[data-theme="dark"] .dock-item.active { color:#d5caff; background:rgba(145,119,255,.20); }
+.app-shell[data-theme="dark"] .theme-choice { background:rgba(0,0,0,.22); border-color:rgba(255,255,255,.12); }
+.app-shell[data-theme="dark"] .theme-choice button { color:#b7b3ce; }
+.app-shell[data-theme="dark"] .theme-choice button.selected { color:#fff; background:#7541df; }
+.app-shell[data-theme="dark"] .join-form { background:#191b38 !important; border-color:#494064 !important; }
+.app-shell[data-theme="dark"] .join-form input { color:#fff; }
+.app-shell[data-theme="dark"] .join-form input::placeholder { color:#aaa4bf; }
+@media(max-width:520px) { .theme-choice button { padding:7px 8px; font-size:9px; } }
