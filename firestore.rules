@@ -56,7 +56,7 @@ service cloud.firestore {
       allow read: if signedIn();
       allow create: if signedIn() && request.auth.uid == userId && request.resource.data.uid == userId;
       allow update: if signedIn() && request.auth.uid == userId
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['onlineUntil', 'lastSeen']);
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['onlineUntil', 'lastSeen', 'bio', 'profilePhotoUrl']);
       allow delete: if false;
     }
     match /users/{userId} {
