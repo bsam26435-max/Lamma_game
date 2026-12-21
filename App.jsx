@@ -557,7 +557,7 @@ function HomeView({ uid, profile, notify, onProfileUpdate, onCreate, onJoin, the
   const join = async (e) => { e.preventDefault(); setBusy(true); setError(''); try { await onJoin(joinCode); } catch (x) { setError(x.message); } finally { setBusy(false); } };
   const pendingInbox = inbox.filter((x) => x.status === 'pending'), pendingOut = friendRequests.filter((x) => x.status === 'pending');
 
-  const [section, setSection] = useState('home');
+  const [section, setSection] = useState('messages');
   const startCall = (friend, type) => window.dispatchEvent(new CustomEvent('lamma-start-call', { detail: { friend, type } }));
   const pageTitle = ({home:'الرئيسية',rooms:'الغرف',friends:'الأصدقاء',messages:'الرسائل',calls:'المكالمات',settings:'الإعدادات'})[section];
   return <main className="home-layout">
