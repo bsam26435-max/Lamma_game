@@ -578,7 +578,30 @@ function HomeView({ uid, profile, notify, onProfileUpdate, onCreate, onJoin, the
       {friends.length === 0 ? <div className="empty-state"><span>👋</span><p>أضف أصدقاءك باسم المستخدم حتى تتمكنوا من اللعب معًا.</p></div> : friends.map((f) => { const online = f.onlineUntil?.toMillis?.() > Date.now(); return <div className="friend-row" key={f.uid}><Avatar name={f.displayName} online={online} photoUrl={f.profilePhotoUrl} /><div className="friend-details"><b>{f.displayName}</b><span dir="ltr">@{f.username}</span></div><span className={`friend-status ${online ? 'is-online' : ''}`}>{online ? 'متصل' : 'غير متصل'}</span><button className="tiny-primary" onClick={() => setActiveChat(f)}>💬 محادثة</button><button className="tiny-ghost" title="حذف الصديق" onClick={() => removeFriend(f.uid)}>⋯</button></div>; })}
       {pendingOut.length > 0 && <p className="pending-note">لديك {pendingOut.length} طلب صداقة قيد الانتظار.</p>}
     </section>}
-    {section === 'messages' && <section className="panel friends-panel"><div className="panel-heading"><div><p className="eyebrow">تواصل خاص</p><h2>المحادثات</h2></div><span className="panel-icon">▤</span></div>{friends.length===0?<p className="empty-small">أضف أصدقاء أولًا لتبدأ محادثة.</p>:friends.map(f=><div className="friend-row" key={f.uid}><Avatar name={f.displayName} online={f.onlineUntil?.toMillis?.()>Date.now()} photoUrl={f.profilePhotoUrl}/><div className="friend-details"><b>{f.displayName}</b><span dir="ltr">@{f.username}</span></div><button className="tiny-primary" onClick={()=>setActiveChat(f)}>فتح المحادثة</button></div>)}</section>}
+    {section === 'messages' && <section className="messages-screen" aria-label="الرسائل والمحادثات">
+      <header className="messages-topbar">
+        <div className="messages-top-actions">
+          <button type="button" aria-label="المزيد" onClick={() => notify('إعدادات الرسائل قريبًا')}>⋮</button>
+          <button type="button" aria-label="بحث عن صديق" onClick={() => setSection('friends')}>⌕</button>
+          <button type="button" aria-label="الحالة" onClick={() => setSection('home')}>◎</button>
+        </div>
+        <div className="messages-heading"><h1>الرسائل</h1><p>تواصل خاص</p></div>
+      </header>
+      <nav className="messages-tabs" aria-label="أقسام التواصل">
+        <button type="button" onClick={() => setSection('calls')}>المكالمات</button>
+        <button type="button" onClick={() => setSection('home')}>الحالة</button>
+        <button type="button" className="selected" aria-current="page">المحادثات <span>{friends.length}</span></button>
+        <button type="button" onClick={() => setSection('friends')}>♟ الأصدقاء</button>
+      </nav>
+      <div className="messages-contact-list">
+        {friends.length === 0 ? <div className="messages-empty"><span>✉</span><b>لا توجد محادثات بعد</b><p>أضف أصدقاءك لبدء التواصل معهم.</p><button type="button" onClick={() => setSection('friends')}>＋ إضافة أصدقاء</button></div> : friends.map((f) => <button type="button" className="messages-contact" key={f.uid} onClick={() => setActiveChat(f)}>
+          <Avatar name={f.displayName} online={f.onlineUntil?.toMillis?.() > Date.now()} photoUrl={f.profilePhotoUrl}/>
+          <span className="messages-contact-info"><b>{f.displayName}</b><small dir="ltr">@{f.username}</small></span>
+          <span className="messages-contact-date">اليوم</span>
+        </button>)}
+      </div>
+      <button type="button" className="messages-compose" aria-label="بدء محادثة جديدة" onClick={() => setSection('friends')}>▤</button>
+    </section>}
     {section === 'settings' && <SettingsView profile={profile} uid={uid} notify={notify} onProfileUpdate={onProfileUpdate} theme={theme} onThemeChange={onThemeChange} />}
     {section === 'calls' && <section className="panel friends-panel"><div className="panel-heading"><div><p className="eyebrow">اتصال بالأصدقاء</p><h2>المكالمات</h2></div><span className="panel-icon">☎</span></div>{friends.length===0?<p className="empty-small">أضف أصدقاء لتتمكن من الاتصال بهم.</p>:friends.map(f=><div className="friend-row" key={f.uid}><Avatar name={f.displayName} online={f.onlineUntil?.toMillis?.()>Date.now()}/><div className="friend-details"><b>{f.displayName}</b><span>{f.onlineUntil?.toMillis?.()>Date.now()?'متصل الآن':'غير متصل'}</span></div><button className="tiny-primary" onClick={()=>startCall(f,'audio')}>☎ صوتي</button><button className="tiny-ghost" onClick={()=>startCall(f,'video')}>فيديو</button></div>)}</section>}
     <HomeDock active={section} onChange={setSection} />
