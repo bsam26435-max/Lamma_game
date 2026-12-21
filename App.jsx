@@ -187,13 +187,12 @@ function App() {
       : <HomeView uid={user.uid} profile={profile} notify={notify} theme={theme} onThemeChange={setTheme} onProfileUpdate={(next) => setProfile((old) => ({ ...old, ...next }))} onCreate={createRoom} onJoin={enterRoom} />}
     <CallManager uid={user.uid} profile={profile} notify={notify} />
     {toast && <div className="toast" role="status">{toast}</div>}
-    <footer className="site-footer"><span>لَمّة · العبوا باحترام، وخلي التحديات آمنة وممتعة للجميع.</span></footer>
-    <CreatorCredit />
+    <footer className="site-footer"><span>لَمّة · العبوا باحترام، وخلي التحديات آمنة وممتعة للجميع.</span><CreatorCredit /></footer>
   </div>;
 }
 
 function CreatorCredit() {
-  return <div className="creator-credit-global" aria-label="Designed and Developed by Ali Bassam Al-Tebawi">Designed &amp; Developed by Ali Bassam Al-Tebawi</div>;
+  return <div className="creator-credit-global" aria-label="Copyright, Designed and Developed by Ali Bassam Al-Tebawi"><span className="copyright-mark">©</span><span>Designed &amp; Developed by Ali Bassam Al-Tebawi</span></div>;
 }
 
 function PushNotifications({ uid, notify }) {
