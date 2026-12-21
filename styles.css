@@ -1107,3 +1107,451 @@ html[data-theme="dark"] body {
 .app-shell[data-theme="dark"] .room-layout .game-panel,
 .app-shell[data-theme="dark"] .room-layout .chat-panel,
 .app-shell[data-theme="dark"] .room-layout .group-call-panel { color:#f0efff; background:#191b38; border-color:rgba(255,255,255,.10); }
+
+
+/* Settings page — recreate the supplied Lamma mobile reference */
+.app-shell:has(.settings-page) .topbar {
+  width:min(760px,calc(100% - 28px));
+  min-height:112px;
+  margin:14px auto 0;
+  padding:20px 22px 34px;
+  border:1px solid rgba(255,190,145,.25);
+  border-bottom:0;
+  border-radius:24px 24px 0 0;
+  background:
+    radial-gradient(circle at 7% 80%,rgba(255,205,145,.30),transparent 19%),
+    radial-gradient(circle at 52% 14%,rgba(255,195,128,.18),transparent 27%),
+    linear-gradient(112deg,#ff803e 0%,#f75f42 48%,#d93c55 100%);
+  box-shadow:0 10px 30px rgba(238,91,71,.12);
+  direction:rtl;
+}
+.app-shell:has(.settings-page) .brand {
+  position:relative;
+  align-self:flex-start;
+  padding-bottom:22px;
+  gap:11px;
+  color:#fff;
+  font-size:23px;
+}
+.app-shell:has(.settings-page) .brand::after {
+  content:"لَمّة · مع أصحابك";
+  position:absolute;
+  right:51px;
+  bottom:0;
+  color:rgba(255,245,239,.78);
+  font-size:11px;
+  font-weight:500;
+  white-space:nowrap;
+}
+.app-shell:has(.settings-page) .brand-mark {
+  color:#fff;
+  background:linear-gradient(145deg,#ffad57,#f0445c);
+  border:1px solid rgba(255,255,255,.35);
+  box-shadow:0 5px 18px rgba(111,28,50,.20);
+}
+.app-shell:has(.settings-page) .topbar-right {
+  display:flex;
+  align-self:center;
+  margin-inline-start:auto;
+  padding:0;
+  border:0;
+  background:transparent;
+  box-shadow:none;
+  max-width:none;
+}
+.app-shell:has(.settings-page) .topbar-right .avatar,
+.app-shell:has(.settings-page) .topbar-right .online-dot,
+.app-shell:has(.settings-page) .topbar-right .top-user,
+.app-shell:has(.settings-page) .topbar-right .top-handle { display:none; }
+.app-shell:has(.settings-page) .topbar-right .tiny-primary {
+  padding:8px 12px;
+  border:1px solid rgba(255,255,255,.20);
+  border-radius:999px;
+  color:#fff7ee;
+  background:rgba(67,68,43,.55);
+  box-shadow:none;
+  font-size:10px;
+  white-space:nowrap;
+}
+.app-shell:has(.settings-page) .home-layout {
+  width:min(760px,calc(100% - 28px));
+  max-width:760px;
+  margin:0 auto 26px;
+  padding:0 0 112px;
+}
+.app-shell:has(.settings-page) .section-page-heading { display:none; }
+.app-shell:has(.settings-page) .settings-page {
+  display:block;
+  width:100%;
+  max-width:none;
+  margin:0 auto 100px;
+  padding:0;
+}
+.app-shell:has(.settings-page) .settings-profile-card {
+  position:relative;
+  display:block;
+  min-height:184px;
+  margin:0;
+  overflow:visible;
+  padding:22px 18px 17px;
+  border:1px solid rgba(255,143,112,.55);
+  border-top:0;
+  border-radius:0 0 25px 25px;
+  background:linear-gradient(145deg,#21162d 0%,#2c1e34 55%,#3b2238 100%);
+  box-shadow:0 11px 27px rgba(205,73,83,.12),inset 0 1px 0 rgba(255,255,255,.06);
+}
+.app-shell:has(.settings-page) .settings-avatar-button {
+  position:absolute;
+  top:-54px;
+  inset-inline-end:20px;
+  z-index:2;
+  width:100px;
+  height:100px;
+  flex:none;
+  padding:5px;
+  overflow:hidden;
+  border:3px solid #ff8848;
+  border-radius:50%;
+  background:linear-gradient(145deg,#ffaf57,#ef5c4a);
+  box-shadow:0 0 0 5px rgba(255,132,74,.13),0 8px 20px rgba(0,0,0,.20);
+}
+.app-shell:has(.settings-page) .settings-avatar-button .settings-avatar,
+.app-shell:has(.settings-page) .settings-avatar-image {
+  display:grid;
+  width:100%;
+  height:100%;
+  flex:initial;
+  place-items:center;
+  border:0;
+  border-radius:50%;
+  color:#fff;
+  background:linear-gradient(145deg,#ff9e48,#f35a4e);
+  object-fit:cover;
+  font-size:37px;
+}
+.app-shell:has(.settings-page) .settings-avatar-edit {
+  right:1px;
+  bottom:1px;
+  width:25px;
+  height:25px;
+  border:2px solid #352139;
+  background:#f76a52;
+  font-size:12px;
+}
+.app-shell:has(.settings-page) .settings-profile-copy {
+  min-height:112px;
+  padding:13px 125px 0 0;
+  display:flex;
+  flex-direction:column;
+  align-items:flex-start;
+  gap:3px;
+  text-align:right;
+}
+.app-shell:has(.settings-page) .settings-kicker,
+.app-shell:has(.settings-page) .settings-username-label {
+  color:#c3aebd;
+  font-size:11px;
+  letter-spacing:0;
+  font-weight:500;
+}
+.app-shell:has(.settings-page) .settings-profile-copy h2 {
+  margin:0 0 5px;
+  color:#fff4f2;
+  font-size:26px;
+  font-weight:800;
+}
+.app-shell:has(.settings-page) .settings-profile-copy p {
+  margin:0;
+  color:#fff1ed;
+  font-size:14px;
+  font-weight:650;
+}
+.app-shell:has(.settings-page) .settings-profile-mark { display:none; }
+.app-shell:has(.settings-page) .settings-photo-input { display:none; }
+.app-shell:has(.settings-page) .settings-photo-actions {
+  position:absolute;
+  top:79px;
+  inset-inline-end:18px;
+  display:flex;
+  flex-direction:column;
+  align-items:flex-start;
+  gap:5px;
+  margin:0;
+  padding:0;
+}
+.app-shell:has(.settings-page) .settings-photo-actions .settings-action {
+  padding:2px 0;
+  color:#ff936b;
+  font-size:11px;
+  text-decoration:underline;
+  text-underline-offset:3px;
+}
+.app-shell:has(.settings-page) .settings-photo-actions .muted-action { color:#e48d8a; }
+.app-shell:has(.settings-page) .settings-bio-block {
+  display:flex;
+  align-items:center;
+  gap:12px;
+  justify-content:space-between;
+  min-height:76px;
+  padding:12px 18px 13px;
+  margin:0 0 25px;
+  border:1px solid rgba(255,142,113,.48);
+  border-top:0;
+  border-radius:0 0 23px 23px;
+  background:linear-gradient(145deg,#21162d,#2b1d34);
+}
+.app-shell:has(.settings-page) .settings-bio-copy {
+  display:grid;
+  gap:5px;
+  min-width:0;
+}
+.app-shell:has(.settings-page) .settings-bio-copy > span {
+  color:#beaebd;
+  font-size:11px;
+}
+.app-shell:has(.settings-page) .settings-bio-copy p {
+  margin:0;
+  color:#f4eaf1;
+  font-size:13px;
+}
+.app-shell:has(.settings-page) .settings-bio-edit {
+  flex:0 0 auto;
+  border:1px solid rgba(255,132,97,.38);
+  border-radius:11px;
+  padding:8px 12px;
+  color:#fff0ed;
+  background:rgba(255,117,82,.12);
+  font-size:11px;
+  font-weight:700;
+}
+.app-shell:has(.settings-page) .settings-bio-edit span { color:#ff9a68; }
+.app-shell:has(.settings-page) .settings-bio-input {
+  min-width:0;
+  width:min(100%,320px);
+  padding:8px 10px;
+  color:#fff;
+  border:1px solid rgba(255,145,113,.35);
+  border-radius:10px;
+  background:rgba(0,0,0,.18);
+}
+.app-shell:has(.settings-page) .settings-photo-error {
+  margin:8px 4px 12px;
+  color:#ff9da8;
+  font-size:11px;
+}
+.app-shell:has(.settings-page) .settings-section-title {
+  margin:0 0 13px;
+  padding:0 4px;
+  color:#fff3f2;
+  font-size:21px;
+  font-weight:800;
+}
+.app-shell:has(.settings-page) .settings-accordion {
+  display:block;
+  margin:0 0 13px;
+  overflow:hidden;
+  border:1px solid rgba(194,159,204,.24);
+  border-radius:19px;
+  background:rgba(47,34,58,.86);
+  box-shadow:0 5px 17px rgba(0,0,0,.08);
+}
+.app-shell:has(.settings-page) .settings-accordion > summary {
+  position:relative;
+  display:flex;
+  min-height:64px;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  padding:13px 17px;
+  list-style:none;
+  cursor:pointer;
+  color:#f4eaf5;
+  font-size:13px;
+  font-weight:750;
+}
+.app-shell:has(.settings-page) .settings-accordion > summary::-webkit-details-marker { display:none; }
+.app-shell:has(.settings-page) .settings-head-title {
+  display:flex;
+  align-items:center;
+  gap:11px;
+}
+.app-shell:has(.settings-page) .settings-head-icon {
+  display:grid;
+  place-items:center;
+  width:29px;
+  height:29px;
+  flex:0 0 29px;
+  border:1px solid rgba(255,143,112,.20);
+  border-radius:10px;
+  color:#ff936d;
+  background:rgba(255,127,93,.09);
+  font-size:18px;
+}
+.app-shell:has(.settings-page) .settings-accordion > summary i {
+  margin-inline-start:auto;
+  color:#a99aad;
+  font-size:9px;
+  font-style:normal;
+  font-weight:500;
+  white-space:nowrap;
+}
+.app-shell:has(.settings-page) .settings-accordion > summary::before {
+  content:"⌄";
+  order:3;
+  color:#a99aad;
+  font-size:20px;
+  line-height:1;
+  transition:transform .18s ease;
+}
+.app-shell:has(.settings-page) .settings-accordion[open] > summary::before { transform:rotate(180deg); }
+.app-shell:has(.settings-page) .settings-group-content {
+  padding:0 16px 16px;
+  border-top:1px solid rgba(255,255,255,.06);
+}
+.app-shell:has(.settings-page) .settings-row {
+  min-height:56px;
+  padding:11px 4px;
+  border-color:rgba(255,255,255,.07);
+}
+.app-shell:has(.settings-page) .settings-row-copy b {
+  color:#fff0f1;
+  font-size:12px;
+}
+.app-shell:has(.settings-page) .settings-row-copy small {
+  color:#b9aebf;
+  font-size:11px;
+}
+.app-shell:has(.settings-page) .settings-theme-copy {
+  display:grid;
+  gap:5px;
+  padding:3px 4px 15px;
+  text-align:center;
+}
+.app-shell:has(.settings-page) .settings-theme-copy b {
+  color:#fff0f2;
+  font-size:14px;
+}
+.app-shell:has(.settings-page) .settings-theme-copy small {
+  color:#b8aabb;
+  font-size:11px;
+}
+.app-shell:has(.settings-page) .theme-choice {
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:4px;
+  width:100%;
+  padding:4px;
+  border:1px solid rgba(201,171,218,.15);
+  border-radius:999px;
+  background:rgba(16,12,29,.30);
+}
+.app-shell:has(.settings-page) .theme-choice button {
+  min-height:42px;
+  border:0;
+  border-radius:999px;
+  color:#b7aabd;
+  background:transparent;
+  font-size:13px;
+  font-weight:750;
+}
+.app-shell:has(.settings-page) .theme-choice button.selected {
+  color:#fff;
+  background:linear-gradient(105deg,#ff963c 0%,#ff6650 52%,#ed4264 100%);
+  box-shadow:0 4px 13px rgba(244,89,85,.29),inset 0 1px 0 rgba(255,255,255,.27);
+}
+.app-shell:has(.settings-page) .settings-row-alert {
+  display:grid;
+  place-items:center;
+  width:28px;
+  height:28px;
+  border-radius:9px;
+  color:#ff9169;
+  background:rgba(255,128,95,.10);
+  font-size:17px;
+}
+.app-shell:has(.settings-page) .settings-about {
+  margin:15px 0 0;
+  color:#e8d9e6;
+  border-top:1px solid rgba(255,255,255,.08);
+}
+.app-shell:has(.settings-page) .home-dock {
+  width:min(620px,calc(100% - 20px));
+  border:1px solid rgba(194,159,204,.22);
+  border-radius:28px;
+  background:rgba(41,31,56,.96);
+  box-shadow:0 8px 28px rgba(0,0,0,.30);
+  backdrop-filter:blur(18px);
+}
+.app-shell:has(.settings-page) .dock-item { color:#b7aabd; }
+.app-shell:has(.settings-page) .dock-item.active {
+  color:#ff9269;
+  background:transparent;
+}
+.app-shell:has(.settings-page) .dock-item.active::after {
+  content:"";
+  position:absolute;
+  bottom:4px;
+  width:43px;
+  height:3px;
+  border-radius:9px;
+  background:linear-gradient(90deg,#ff994b,#f24765);
+}
+.app-shell:has(.settings-page) .dock-item { position:relative; }
+.app-shell:has(.settings-page) .settings-avatar-button:focus-visible,
+.app-shell:has(.settings-page) .settings-bio-edit:focus-visible,
+.app-shell:has(.settings-page) .theme-choice button:focus-visible {
+  outline:2px solid #ffb16a;
+  outline-offset:3px;
+}
+
+/* Light palette for the same settings layout */
+html[data-theme="light"] body {
+  color:#30243e !important;
+  background:linear-gradient(145deg,#fff7f1,#f8f1fb 52%,#f6f5ff) !important;
+}
+.app-shell[data-theme="light"] .settings-profile-card {
+  background:linear-gradient(145deg,#fff7f2,#fff 58%,#fff0e9);
+  border-color:rgba(231,112,88,.42);
+  box-shadow:0 9px 25px rgba(172,95,93,.09);
+}
+.app-shell[data-theme="light"] .settings-profile-copy h2 { color:#37283f; }
+.app-shell[data-theme="light"] .settings-profile-copy p { color:#654c69; }
+.app-shell[data-theme="light"] .settings-kicker,
+.app-shell[data-theme="light"] .settings-username-label { color:#8d778b; }
+.app-shell[data-theme="light"] .settings-bio-block {
+  background:linear-gradient(145deg,#fff7f3,#fff);
+  border-color:rgba(231,112,88,.35);
+}
+.app-shell[data-theme="light"] .settings-bio-copy > span { color:#8d778b; }
+.app-shell[data-theme="light"] .settings-bio-copy p { color:#4e4053; }
+.app-shell[data-theme="light"] .settings-bio-edit { color:#7e3d50; background:#fff0ea; border-color:#f3c5b4; }
+.app-shell[data-theme="light"] .settings-section-title { color:#382b46; }
+.app-shell[data-theme="light"] .settings-accordion { background:rgba(255,255,255,.94); border-color:rgba(129,93,153,.17); }
+.app-shell[data-theme="light"] .settings-accordion > summary { color:#382b46; }
+.app-shell[data-theme="light"] .settings-accordion > summary i { color:#93889e; }
+.app-shell[data-theme="light"] .settings-head-icon { color:#e97855; background:#fff1eb; border-color:#f7d5c8; }
+.app-shell[data-theme="light"] .settings-group-content { border-color:#eee5ef; }
+.app-shell[data-theme="light"] .settings-row { border-color:#eee5ef; }
+.app-shell[data-theme="light"] .settings-row-copy b,
+.app-shell[data-theme="light"] .settings-theme-copy b { color:#392d43; }
+.app-shell[data-theme="light"] .settings-row-copy small,
+.app-shell[data-theme="light"] .settings-theme-copy small { color:#82768b; }
+.app-shell[data-theme="light"] .theme-choice { background:#f5eef7; border-color:#e8dceb; }
+.app-shell[data-theme="light"] .theme-choice button { color:#7f7187; }
+.app-shell[data-theme="light"] .theme-choice button.selected { color:#fff; }
+.app-shell[data-theme="light"] .settings-about { color:#6c5c76; border-color:#e8ddec; }
+.app-shell[data-theme="light"] .home-dock { background:rgba(255,255,255,.96); border-color:rgba(129,93,153,.18); box-shadow:0 8px 28px rgba(67,43,78,.13); }
+.app-shell[data-theme="light"] .dock-item { color:#8b8096; }
+.app-shell[data-theme="light"] .dock-item.active { color:#e97855; }
+@media (max-width:520px) {
+  .app-shell:has(.settings-page) .topbar { width:calc(100% - 22px); min-height:104px; padding:17px 15px 30px; }
+  .app-shell:has(.settings-page) .home-layout { width:calc(100% - 22px); }
+  .app-shell:has(.settings-page) .settings-profile-card { min-height:182px; padding-inline:14px; }
+  .app-shell:has(.settings-page) .settings-avatar-button { width:88px; height:88px; top:-46px; inset-inline-end:15px; }
+  .app-shell:has(.settings-page) .settings-profile-copy { padding-inline-end:108px; }
+  .app-shell:has(.settings-page) .settings-photo-actions { inset-inline-end:15px; top:76px; }
+  .app-shell:has(.settings-page) .settings-photo-actions .settings-action { font-size:10px; }
+  .app-shell:has(.settings-page) .settings-group-head { padding-inline:13px; }
+  .app-shell:has(.settings-page) .settings-theme-copy small { font-size:10px; }
+  .app-shell:has(.settings-page) .theme-choice button { min-height:40px; font-size:12px; }
+}
