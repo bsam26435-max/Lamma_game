@@ -187,7 +187,7 @@ function App() {
       : <HomeView uid={user.uid} profile={profile} notify={notify} theme={theme} onThemeChange={setTheme} onProfileUpdate={(next) => setProfile((old) => ({ ...old, ...next }))} onCreate={createRoom} onJoin={enterRoom} />}
     <CallManager uid={user.uid} profile={profile} notify={notify} />
     {toast && <div className="toast" role="status">{toast}</div>}
-    <footer className="site-footer">لَمّة · العبوا باحترام، وخلي التحديات آمنة وممتعة للجميع.</footer>
+    <footer className="site-footer"><span>لَمّة · العبوا باحترام، وخلي التحديات آمنة وممتعة للجميع.</span><span className="creator-credit">تم إنشاء هذا التطبيق بواسطة Ali Bassam Al-Tayyibawi</span></footer>
   </div>;
 }
 
