@@ -628,6 +628,11 @@ function SettingsView({ profile, uid, notify, onProfileUpdate, theme, onThemeCha
     } finally { setUploadingPhoto(false); }
   };
 
+  useEffect(() => {
+    document.documentElement.classList.add('lamma-settings-active');
+    return () => document.documentElement.classList.remove('lamma-settings-active');
+  }, []);
+
   const removePhoto = async () => {
     try {
       await updateDoc(doc(db, 'profiles', uid), { profilePhotoUrl: '' });
