@@ -105,7 +105,16 @@ service cloud.firestore {
           && request.resource.data.toUid is string && request.resource.data.toUid != request.auth.uid
           && request.resource.data.toUid in parentConversation().participants
           && areFriends(parentConversation().participants[0], parentConversation().participants[1])
-          && request.resource.data.text is string && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 1000;
+          && ((request.resource.data.keys().hasOnly(['fromUid', 'toUid', 'text', 'createdAt'])
+              && request.resource.data.text is string && request.resource.data.text.size() > 0
+              && request.resource.data.text.size() <= 1000)
+            || (request.resource.data.keys().hasOnly(['fromUid', 'toUid', 'type', 'audioUrl', 'audioDuration', 'text', 'createdAt'])
+              && request.resource.data.type == 'audio' && request.resource.data.text == ''
+              && request.resource.data.audioUrl is string
+              && request.resource.data.audioUrl.matches('https://res\\.cloudinary\\.com/.*')
+              && request.resource.data.audioUrl.size() <= 2048
+              && request.resource.data.audioDuration is int
+              && request.resource.data.audioDuration > 0 && request.resource.data.audioDuration <= 120));
         allow update, delete: if false;
       }
     }
