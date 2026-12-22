@@ -940,7 +940,7 @@ function CallGlyph({ name }) {
 
 /* مدير المكالمات: WebRTC + Firestore signaling */
 function CallManager({ uid, profile, notify }) {
-  const [incoming, setIncoming] = useState(null), [active, setActive] = useState(null), [muted, setMuted] = useState(false), [cameraOff, setCameraOff] = useState(false), [speakerOn, setSpeakerOn] = useState(true), [remoteReady, setRemoteReady] = useState(false);
+  const [incoming, setIncoming] = useState(null), [active, setActive] = useState(null), [muted, setMuted] = useState(false), [cameraOff, setCameraOff] = useState(false), [cameraSwitching, setCameraSwitching] = useState(false), [speakerOn, setSpeakerOn] = useState(true), [remoteReady, setRemoteReady] = useState(false);
   const peerRef = useRef(null), localStreamRef = useRef(null), remoteStreamRef = useRef(null), callUnsubsRef = useRef([]), localVideoRef = useRef(null), remoteVideoRef = useRef(null), audioRef = useRef(null), mountedCallRef = useRef(null), cameraFacingRef = useRef('user');
   const cleanup = () => {
     callUnsubsRef.current.forEach((u) => { try { u(); } catch {} }); callUnsubsRef.current = [];
@@ -1071,6 +1071,7 @@ function CallManager({ uid, profile, notify }) {
   const toggleMute = () => { const next = !muted; localStreamRef.current?.getAudioTracks().forEach((t) => { t.enabled = !next; }); setMuted(next); };
   const toggleCamera = () => { const next = !cameraOff; localStreamRef.current?.getVideoTracks().forEach((t) => { t.enabled = !next; }); setCameraOff(next); };
   const flipCamera = async () => {
+    if (cameraSwitching) return;
     const stream = localStreamRef.current;
     const oldTrack = stream?.getVideoTracks?.()[0];
     if (!stream || !oldTrack || !navigator.mediaDevices?.getUserMedia) {
@@ -1085,6 +1086,8 @@ function CallManager({ uid, profile, notify }) {
     let nextTrack = null;
     let cameraStream = null;
 
+    setCameraSwitching(true);
+    notify('جارٍ تبديل الكاميرا...');
     try {
       // أولاً: اطلب الكاميرا المقابلة مباشرةً من المتصفح.
       try {
@@ -1169,6 +1172,8 @@ function CallManager({ uid, profile, notify }) {
       notify(e.name === 'NotAllowedError'
         ? 'اسمح للمتصفح باستخدام الكاميرا.'
         : (e.message || 'تعذّر قلب الكاميرا. حاول مرة أخرى.'));
+    } finally {
+      setCameraSwitching(false);
     }
   };
 
@@ -1220,7 +1225,7 @@ function CallManager({ uid, profile, notify }) {
         <button type="button" className="lamma-call-action end" onClick={endCall} aria-label="إنهاء المكالمة"><span><CallGlyph name="phone" /></span><small>إنهاء المكالمة</small></button>
         <button type="button" className={`lamma-call-action ${!speakerOn ? 'selected' : ''}`} onClick={toggleSpeaker} aria-label={speakerOn ? 'إيقاف مكبر الصوت' : 'تشغيل مكبر الصوت'}><span><CallGlyph name={speakerOn ? 'speaker' : 'speakerOff'} /></span><small>{speakerOn ? 'مكبر الصوت' : 'تشغيل مكبر الصوت'}</small></button>
         {active.type === 'video' && <button type="button" className={`lamma-call-action camera ${cameraOff ? 'selected' : ''}`} onClick={toggleCamera} aria-label={cameraOff ? 'تشغيل الكاميرا' : 'إيقاف الكاميرا'}><span><CallGlyph name={cameraOff ? 'cameraOff' : 'camera'} /></span><small>{cameraOff ? 'تشغيل الكاميرا' : 'إيقاف الكاميرا'}</small></button>}
-        {active.type === 'video' && <button type="button" className="lamma-call-action camera-flip" onClick={flipCamera} aria-label="قلب الكاميرا"><span><CallGlyph name="flip" /></span><small>قلب الكاميرا</small></button>}
+        {active.type === 'video' && <button type="button" className="lamma-call-action camera-flip" onClick={flipCamera} disabled={cameraSwitching} aria-label="قلب الكاميرا"><span><CallGlyph name="flip" /></span><small>{cameraSwitching ? 'جارٍ التبديل...' : 'قلب الكاميرا'}</small></button>}
       </div>
     </div>}
   </>;
