@@ -509,7 +509,7 @@ function HomeView({ uid, profile, notify, onProfileUpdate, onCreate, onJoin, the
   const [friendRequests, setFriendRequests] = useState([]), [inbox, setInbox] = useState([]), [friends, setFriends] = useState([]);
   const [sendingRequest, setSendingRequest] = useState(false), [activeChat, setActiveChat] = useState(null);
   const [section, setSection] = useState('messages'), [showMenu, setShowMenu] = useState(false);
-  const [lastMessages, setLastMessages] = useState({}), [sentCalls, setSentCalls] = useState([]), [receivedCalls, setReceivedCalls] = useState([]);
+  const [lastMessages, setLastMessages] = useState({}), [readAtByFriend, setReadAtByFriend] = useState({}), [sentCalls, setSentCalls] = useState([]), [receivedCalls, setReceivedCalls] = useState([]);
 
   useEffect(() => {
     const a = onSnapshot(query(collection(db, 'friendRequests'), where('fromUid', '==', uid)), (s) => setFriendRequests(s.docs.map((d) => ({ id: d.id, ...d.data() }))), (e) => notify('تعذّر تحميل طلبات الصداقة: ' + (e.code || e.message)));
@@ -530,12 +530,18 @@ function HomeView({ uid, profile, notify, onProfileUpdate, onCreate, onJoin, the
   const friendIdsKey = friends.map((friend) => friend.uid).sort().join('|');
   useEffect(() => {
     setLastMessages({});
-    const unsubs = friends.map((friend) => {
+    setReadAtByFriend({});
+    const unsubs = [];
+    friends.forEach((friend) => {
       const conversationId = [uid, friend.uid].sort().join('__');
-      return onSnapshot(query(collection(db, 'conversations', conversationId, 'messages'), orderBy('createdAt', 'desc'), limit(1)), (snap) => {
+      unsubs.push(onSnapshot(query(collection(db, 'conversations', conversationId, 'messages'), orderBy('createdAt', 'desc'), limit(1)), (snap) => {
         const latest = snap.docs[0];
         setLastMessages((old) => ({ ...old, [friend.uid]: latest ? { id: latest.id, ...latest.data() } : null }));
-      }, (e) => console.warn('Conversation preview listener:', e));
+      }, (e) => console.warn('Conversation preview listener:', e)));
+      unsubs.push(onSnapshot(doc(db, 'conversations', conversationId), (snap) => {
+        const readAt = snap.exists() ? snap.data().readAt?.[uid] || null : null;
+        setReadAtByFriend((old) => ({ ...old, [friend.uid]: readAt }));
+      }, (e) => console.warn('Conversation read-state listener:', e)));
     });
     return () => unsubs.forEach((unsubscribe) => unsubscribe());
   }, [friendIdsKey, uid]);
@@ -683,7 +689,7 @@ function HomeView({ uid, profile, notify, onProfileUpdate, onCreate, onJoin, the
             return <button type="button" className="wa-chat-row" key={friend.uid} onClick={() => setActiveChat(friend)}>
               <Avatar name={friend.displayName} online={friend.onlineUntil?.toMillis?.() > Date.now()} photoUrl={friend.profilePhotoUrl} />
               <span className="wa-chat-copy"><b>{friend.displayName}</b><small>{messagePreview(friend)}</small></span>
-              <span className="wa-chat-meta"><time>{stamp || (friend.onlineUntil?.toMillis?.() > Date.now() ? 'متصل' : '')}</time>{friend.onlineUntil?.toMillis?.() > Date.now() && <i className="wa-online-dot" />}</span>
+              <span className="wa-chat-meta"><time>{stamp}</time>{latest && latest.fromUid !== uid && (latest.createdAt?.toMillis?.() || 0) > (readAtByFriend[friend.uid]?.toMillis?.() || 0) && <i className="wa-online-dot" aria-label="رسالة غير مقروءة" title="رسالة غير مقروءة" />}</span>
             </button>;
           })}
       </div>
@@ -950,7 +956,10 @@ function PrivateChat({ uid, profile, friend, notify, onClose }) {
   const conversationId = [uid, friend.uid].sort().join('__');
   useEffect(() => {
     const q = query(collection(db, 'conversations', conversationId, 'messages'), orderBy('createdAt', 'desc'), limit(100));
-    return onSnapshot(q, (s) => setMessages(s.docs.map((d) => ({ id: d.id, ...d.data() })).reverse()), (e) => notifyRef.current('تعذّر تحميل المراسلة. تحقق من قواعد Firestore.'));
+    return onSnapshot(q, (s) => {
+      setMessages(s.docs.map((d) => ({ id: d.id, ...d.data() })).reverse());
+      setDoc(doc(db, 'conversations', conversationId), { participants: [uid, friend.uid].sort(), readAt: { [uid]: serverTimestamp() } }, { merge: true }).catch((error) => console.warn('Could not mark conversation as read:', error));
+    }, (e) => notifyRef.current('تعذّر تحميل المراسلة. تحقق من قواعد Firestore.'));
   }, [conversationId]);
   const send = async (e) => {
     e.preventDefault(); const text = messageText.trim(); if (!text || text.length > 1000 || sending) return; setSending(true);
