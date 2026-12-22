@@ -90,10 +90,25 @@ service cloud.firestore {
       allow read: if validConversation(resource.data);
       allow create: if validConversation(request.resource.data) && request.resource.data.lastSenderUid == request.auth.uid
         && request.resource.data.lastMessage is string && request.resource.data.lastMessage.size() <= 1000;
-      allow update: if validConversation(resource.data) && validConversation(request.resource.data)
-        && request.resource.data.participants == resource.data.participants && request.resource.data.lastSenderUid == request.auth.uid
-        && request.resource.data.lastMessage is string && request.resource.data.lastMessage.size() <= 1000
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['updatedAt', 'lastMessage', 'lastSenderUid']);
+      allow update: if validConversation(resource.data)
+        && request.resource.data.participants == resource.data.participants
+        && (
+          (
+            validConversation(request.resource.data)
+            && request.resource.data.lastSenderUid == request.auth.uid
+            && request.resource.data.lastMessage is string
+            && request.resource.data.lastMessage.size() <= 1000
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['updatedAt', 'lastMessage', 'lastSenderUid'])
+          )
+          ||
+          (
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly(['readAt'])
+            && request.resource.data.readAt is map
+            && request.resource.data.readAt.keys().hasOnly(resource.data.participants)
+            && request.resource.data.readAt[request.auth.uid] == request.time
+            && request.resource.data.readAt.diff(resource.data.get('readAt', {})).affectedKeys().hasOnly([request.auth.uid])
+          )
+        );
       allow delete: if false;
       match /messages/{messageId} {
         function parentConversation() { return get(/databases/$(database)/documents/conversations/$(conversationId)).data; }
