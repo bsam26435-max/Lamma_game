@@ -2202,3 +2202,44 @@ html[data-theme="light"] body {
 .app-shell[data-theme="dark"] .wa-call-row:active {
   background: #16232a;
 }
+
+/* إزالة مربعات الضغط والتركيز البيضاء على الهواتف، مع إبقاء حالة التبويب النشط */
+.wa-home-layout button,
+.wa-home-layout a,
+.wa-home-layout [role="button"] {
+  -webkit-tap-highlight-color: transparent !important;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.wa-home-layout button:focus,
+.wa-home-layout button:focus-visible,
+.wa-home-layout a:focus,
+.wa-home-layout a:focus-visible,
+.wa-home-layout [role="button"]:focus,
+.wa-home-layout [role="button"]:focus-visible {
+  outline: none !important;
+  box-shadow: none !important;
+}
+.wa-home-layout button:active,
+.wa-home-layout a:active,
+.wa-home-layout [role="button"]:active {
+  -webkit-tap-highlight-color: transparent !important;
+  outline: none !important;
+}
+.wa-header-actions button:active,
+.wa-menu button:active,
+.wa-call-shortcuts button:active > span,
+.wa-chat-row:active,
+.wa-update-row:active,
+.wa-call-row:active,
+.wa-home-dock .dock-item:active {
+  background-color: transparent !important;
+}
+.wa-home-dock .dock-item.active .dock-icon,
+.wa-chat-filters button.active {
+  background-color: #d9f8df !important;
+}
+.app-shell[data-theme="dark"] .wa-home-dock .dock-item.active .dock-icon {
+  background-color: #173e31 !important;
+}
+
