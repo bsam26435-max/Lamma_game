@@ -2161,3 +2161,44 @@ html[data-theme="light"] body {
   .wa-call-shortcuts button > span { width:58px; height:58px; }
   .wa-home-dock .dock-label { font-size:11px; }
 }
+
+
+/* ضبط الواجهة الرئيسية لتقترب من تخطيط واتساب على الهواتف */
+@media (max-width: 720px) {
+  .wa-home-layout {
+    padding-bottom: calc(82px + env(safe-area-inset-bottom)) !important;
+    background: #fff;
+  }
+  .wa-page-header {
+    padding: max(13px, env(safe-area-inset-top)) 20px 12px;
+    box-shadow: 0 1px 2px rgba(15, 25, 20, .025);
+  }
+  .wa-brand-title { font-size: 28px; }
+  .wa-search-box { height: 49px; margin-top: 12px; }
+  .wa-chat-filters { padding-top: 11px; padding-bottom: 12px; }
+  .wa-chat-row { min-height: 88px; padding-inline: 18px; }
+  .wa-home-layout .wa-chat-row .avatar { width: 60px; height: 60px; flex-basis: 60px; }
+  .wa-chat-copy b { font-size: 17px; }
+  .wa-chat-copy small { font-size: 14px; }
+  .wa-home-dock {
+    min-height: calc(69px + env(safe-area-inset-bottom));
+    padding-top: 7px;
+    padding-bottom: calc(7px + env(safe-area-inset-bottom));
+  }
+  .wa-home-dock .dock-item { min-height: 60px; }
+  .wa-home-dock .dock-icon { width: 60px; height: 34px; }
+  .wa-home-dock .dock-label { font-size: 12px; }
+  .wa-compose-button { right: 18px; bottom: calc(91px + env(safe-area-inset-bottom)); }
+}
+.wa-home-dock .dock-item.active .dock-icon {
+  min-width: 58px;
+  padding-inline: 9px;
+}
+.wa-update-row:active, .wa-chat-row:active, .wa-call-row:active {
+  background: #f6f8f7;
+}
+.app-shell[data-theme="dark"] .wa-update-row:active,
+.app-shell[data-theme="dark"] .wa-chat-row:active,
+.app-shell[data-theme="dark"] .wa-call-row:active {
+  background: #16232a;
+}
