@@ -2257,3 +2257,18 @@ html[data-theme="light"] body {
   border-radius: 20px !important;
 }
 
+/* مؤشرات إرسال الرسائل وقراءتها */
+.private-chat-bubble time .wa-message-checks {
+  display: inline-block;
+  margin-inline-start: 6px;
+  color: #aeb6b3;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: -3px;
+  direction: ltr;
+  vertical-align: baseline;
+}
+.private-chat-bubble time .wa-message-checks.is-read {
+  color: #36a9e8;
+}
+
