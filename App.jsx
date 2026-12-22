@@ -626,7 +626,7 @@ function HomeView({ uid, profile, notify, onProfileUpdate, onCreate, onJoin, the
     const needle = chatSearch.trim().toLocaleLowerCase('ar');
     return !needle || (friend.displayName || '').toLocaleLowerCase('ar').includes(needle) || (friend.username || '').toLowerCase().includes(needle);
   }).sort((a, b) => (lastMessages[b.uid]?.createdAt?.toMillis?.() || 0) - (lastMessages[a.uid]?.createdAt?.toMillis?.() || 0));
-  const sectionTitles = { messages: 'الدردشات', updates: 'التحديثات', communities: 'المجتمعات', calls: 'المكالمات', friends: 'الأصدقاء', settings: 'الإعدادات' };
+  const sectionTitles = { messages: 'الدردشات', updates: 'الحالات', communities: 'المجتمعات', calls: 'المكالمات', friends: 'الأصدقاء', settings: 'الإعدادات' };
   const messagePreview = (friend) => {
     const message = lastMessages[friend.uid];
     if (!message) return 'ابدأ محادثة جديدة';
@@ -653,7 +653,7 @@ function HomeView({ uid, profile, notify, onProfileUpdate, onCreate, onJoin, the
           ? <div className="wa-brand-title">لَمّة</div>
           : <div className="wa-section-title">{headerTitle}</div>}
         <div className="wa-header-actions">
-          {section === 'messages' && <button type="button" aria-label="المكالمات" onClick={() => setSection('calls')}><span>▣</span></button>}
+          {section === 'messages' && <button type="button" aria-label="الحالات" onClick={() => setSection('updates')}><span>▧</span></button>}
           {(section === 'updates' || section === 'communities' || section === 'calls') && <button type="button" aria-label="بحث عن الأصدقاء" onClick={() => setSection('friends')}><span>⌕</span></button>}
           <button type="button" aria-label="القائمة" onClick={() => setShowMenu((value) => !value)}>⋮</button>
         </div>
@@ -756,7 +756,7 @@ function HomeView({ uid, profile, notify, onProfileUpdate, onCreate, onJoin, the
 function HomeDock({ active, onChange }) {
   const items = [
     { id: 'messages', icon: '▤', label: 'الدردشات' },
-    { id: 'updates', icon: '◉', label: 'التحديثات' },
+    { id: 'updates', icon: '◉', label: 'الحالات' },
     { id: 'communities', icon: '♧', label: 'المجتمعات' },
     { id: 'calls', icon: '☎', label: 'المكالمات' },
   ];
