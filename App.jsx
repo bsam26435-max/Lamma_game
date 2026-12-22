@@ -453,8 +453,6 @@ function StoryBar({ uid, profile, friends, notify }) {
   const openOwner = (owner) => setViewer({ ownerUid: owner.ownerUid, items: owner.items, index: 0 });
   const activeStory = viewer?.items?.[viewer.index];
 
-  const activeStory = viewer?.items?.[viewer.index];
-
   return <>
     <section className="wa-updates-content" aria-label="حالات الأصدقاء">
       <div className="wa-status-heading"><h2>الحالة</h2><span className="wa-lock">♙</span></div>
