@@ -42,7 +42,7 @@ async function sendLammaPush(toUid, title, body, kind = 'message', extra = {}) {
   } catch (error) { console.warn('Lamma push unavailable:', error); }
 }
 
-/* نغمات لَمّة: نغمة قصيرة للإشعارات ورنين متكرر للمكالمات */
+/* نغمات HalaChat: نغمة قصيرة للإشعارات ورنين متكرر للمكالمات */
 let lammaAudioContext = null;
 function playLammaSound(kind = 'notification') {
   try {
@@ -145,7 +145,7 @@ function App() {
       transaction.set(doc(db, 'profiles', user.uid), { uid: user.uid, username: handle, displayName: name, createdAt: serverTimestamp(), onlineUntil: Timestamp.fromMillis(Date.now() + 90000), lastSeen: serverTimestamp() });
     });
     setProfile({ uid: user.uid, username: handle, displayName: name });
-    notify('أهلًا بك في لَمّة!');
+    notify('أهلًا بك في HalaChat!');
   };
 
   const openRoom = (code) => {
@@ -194,7 +194,7 @@ function App() {
 
   return <div className="app-shell" data-theme={theme}>
     <header className="topbar">
-      <button className="brand" onClick={() => { setPage('home'); setRoomCode(''); window.history.replaceState({}, '', window.location.pathname); }} aria-label="العودة للرئيسية"><span className="brand-mark">ل</span><span>لَمّة</span></button>
+      <button className="brand" onClick={() => { setPage('home'); setRoomCode(''); window.history.replaceState({}, '', window.location.pathname); }} aria-label="العودة للرئيسية"><span className="brand-mark">ل</span><span>HalaChat</span></button>
       <div className="topbar-right"><Avatar name={profile.displayName} photoUrl={profile.profilePhotoUrl} /><PushNotifications uid={user.uid} notify={notify} /><span className="online-dot" /><span className="top-user">{profile.displayName}</span><span className="top-handle">@{profile.username}</span></div>
     </header>
     {page === 'room' && roomCode
@@ -202,7 +202,7 @@ function App() {
       : <HomeView uid={user.uid} profile={profile} notify={notify} theme={theme} onThemeChange={setTheme} onProfileUpdate={(next) => setProfile((old) => ({ ...old, ...next }))} onCreate={createRoom} onJoin={enterRoom} />}
     <CallManager uid={user.uid} profile={profile} notify={notify} />
     {toast && <div className="toast" role="status">{toast}</div>}
-    <footer className="site-footer"><span>لَمّة · العبوا باحترام، وخلي التحديات آمنة وممتعة للجميع.</span></footer>
+    <footer className="site-footer"><span>HalaChat · العبوا باحترام، وخلي التحديات آمنة وممتعة للجميع.</span></footer>
   </div>;
 }
 
@@ -234,7 +234,7 @@ function PushNotifications({ uid, notify }) {
     // Wait for this Firebase worker specifically; navigator.serviceWorker.ready may wait
     // on a different registration that controls the app's root scope.
     const pushWorker = registration.installing || registration.waiting || registration.active;
-    if (!pushWorker) throw new Error('تعذّر بدء خدمة إشعارات لَمّة. أعد تحميل الصفحة وحاول مرة أخرى.');
+    if (!pushWorker) throw new Error('تعذّر بدء خدمة إشعارات HalaChat. أعد تحميل الصفحة وحاول مرة أخرى.');
     if (pushWorker.state !== 'activated') {
       await new Promise((resolve, reject) => {
         const timeout = setTimeout(() => {
@@ -249,7 +249,7 @@ function PushNotifications({ uid, notify }) {
           } else if (pushWorker.state === 'redundant') {
             clearTimeout(timeout);
             pushWorker.removeEventListener('statechange', onStateChange);
-            reject(new Error('تعذّر تثبيت خدمة إشعارات لَمّة. أعد تحميل الصفحة وحاول مرة أخرى.'));
+            reject(new Error('تعذّر تثبيت خدمة إشعارات HalaChat. أعد تحميل الصفحة وحاول مرة أخرى.'));
           }
         };
         pushWorker.addEventListener('statechange', onStateChange);
@@ -273,7 +273,7 @@ function PushNotifications({ uid, notify }) {
         if (typeof Notification !== 'undefined' && Notification.permission === 'granted') await registerPush(false);
         if (!cancelled && messagingRef.current) {
           unsubscribe = onMessage(messagingRef.current, (payload) => {
-            const title = payload.notification?.title || 'لَمّة';
+            const title = payload.notification?.title || 'HalaChat';
             const body = payload.notification?.body || 'لديك إشعار جديد.';
             notify(title + ': ' + body);
           });
@@ -288,7 +288,7 @@ function PushNotifications({ uid, notify }) {
     setBusy(true);
     try {
       const ok = await registerPush(true);
-      if (ok) notify('تم تفعيل إشعارات لَمّة على هذا الجهاز.');
+      if (ok) notify('تم تفعيل إشعارات HalaChat على هذا الجهاز.');
       else if (Notification.permission === 'denied') notify('الإشعارات محظورة من إعدادات المتصفح. يمكنك السماح بها من إعدادات الموقع.');
     } catch (error) { notify(error.message || 'تعذّر تفعيل الإشعارات.'); }
     finally { setBusy(false); }
@@ -300,15 +300,15 @@ function PushNotifications({ uid, notify }) {
 }
 
 function SetupScreen() {
-  return <div className="setup-page"><div className="setup-card"><div className="brand-mark large">ل</div><p className="eyebrow">لعبة الأصدقاء أونلاين</p><h1>أهلًا بك في <span>لَمّة</span></h1><p className="muted">ملفات اللعبة جاهزة، لكن يلزم ربطها بمشروع Firebase مجاني حتى تعمل الحسابات والغرف والدردشة المباشرة على الإنترنت.</p><div className="setup-steps"><div><b>1</b><span>أنشئ مشروعًا من <a href="https://console.firebase.google.com/" target="_blank" rel="noreferrer">Firebase Console</a>.</span></div><div><b>2</b><span>فعّل تسجيل الدخول المجهول Anonymous وأنشئ قاعدة Firestore.</span></div><div><b>3</b><span>انسخ مفاتيح تطبيق الويب إلى ملف <code>.env.local</code> ثم انشر الموقع.</span></div></div><p className="small-note">ستجد الخطوات كاملة، مع قواعد حماية قاعدة البيانات، في ملف README داخل المشروع.</p></div></div>;
+  return <div className="setup-page"><div className="setup-card"><div className="brand-mark large">ل</div><p className="eyebrow">لعبة الأصدقاء أونلاين</p><h1>أهلًا بك في <span>HalaChat</span></h1><p className="muted">ملفات اللعبة جاهزة، لكن يلزم ربطها بمشروع Firebase مجاني حتى تعمل الحسابات والغرف والدردشة المباشرة على الإنترنت.</p><div className="setup-steps"><div><b>1</b><span>أنشئ مشروعًا من <a href="https://console.firebase.google.com/" target="_blank" rel="noreferrer">Firebase Console</a>.</span></div><div><b>2</b><span>فعّل تسجيل الدخول المجهول Anonymous وأنشئ قاعدة Firestore.</span></div><div><b>3</b><span>انسخ مفاتيح تطبيق الويب إلى ملف <code>.env.local</code> ثم انشر الموقع.</span></div></div><p className="small-note">ستجد الخطوات كاملة، مع قواعد حماية قاعدة البيانات، في ملف README داخل المشروع.</p></div></div>;
 }
-function LoadingScreen() { return <div className="center-screen"><div className="brand-mark large pulse">ل</div><h2>نجهّز لَمّة...</h2><p className="muted">نتصل بحسابك الآن</p></div>; }
+function LoadingScreen() { return <div className="center-screen"><div className="brand-mark large pulse">ل</div><h2>نجهّز HalaChat...</h2><p className="muted">نتصل بحسابك الآن</p></div>; }
 function ErrorScreen({ message }) { return <div className="center-screen"><div className="error-icon">!</div><h2>حدثت مشكلة في الاتصال</h2><p className="muted">{message}</p><button className="primary-btn" onClick={() => window.location.reload()}>إعادة المحاولة</button></div>; }
 
 function ProfileSetup({ onSubmit }) {
   const [name, setName] = useState(''), [username, setUsername] = useState(''), [busy, setBusy] = useState(false), [error, setError] = useState('');
   const submit = async (e) => { e.preventDefault(); setBusy(true); setError(''); try { await onSubmit(name, username); } catch (x) { setError(x.message || 'تعذّر إنشاء الملف الشخصي.'); } finally { setBusy(false); } };
-  return <div className="setup-page"><form className="profile-card" onSubmit={submit}><div className="brand-mark large">ل</div><p className="eyebrow">خطوة واحدة ونبدأ</p><h1>أنشئ اسمك في لَمّة</h1><p className="muted">أصدقاؤك سيجدونك عن طريق اسم المستخدم الذي تختاره.</p><label>الاسم الظاهر<input value={name} onChange={(e) => setName(e.target.value)} placeholder="مثال: علي" maxLength={20} required /></label><label>اسم المستخدم<input dir="ltr" value={username} onChange={(e) => setUsername(cleanUsername(e.target.value))} placeholder="ali_2026" maxLength={16} required /></label><p className="hint">3–16 حرفًا إنجليزيًا أو رقمًا أو شرطة سفلية (_)؛ بدون مسافات.</p>{error && <p className="error-text">{error}</p>}<button className="primary-btn full" disabled={busy}>{busy ? 'جارٍ الحفظ...' : 'ابدأ اللعب'}</button><p className="privacy-note">لا تكتب اسمك الكامل أو رقم هاتفك أو عنوانك. الحساب محفوظ على هذا المتصفح.</p></form></div>;
+  return <div className="setup-page"><form className="profile-card" onSubmit={submit}><div className="brand-mark large">ل</div><p className="eyebrow">خطوة واحدة ونبدأ</p><h1>أنشئ اسمك في HalaChat</h1><p className="muted">أصدقاؤك سيجدونك عن طريق اسم المستخدم الذي تختاره.</p><label>الاسم الظاهر<input value={name} onChange={(e) => setName(e.target.value)} placeholder="مثال: علي" maxLength={20} required /></label><label>اسم المستخدم<input dir="ltr" value={username} onChange={(e) => setUsername(cleanUsername(e.target.value))} placeholder="ali_2026" maxLength={16} required /></label><p className="hint">3–16 حرفًا إنجليزيًا أو رقمًا أو شرطة سفلية (_)؛ بدون مسافات.</p>{error && <p className="error-text">{error}</p>}<button className="primary-btn full" disabled={busy}>{busy ? 'جارٍ الحفظ...' : 'ابدأ اللعب'}</button><p className="privacy-note">لا تكتب اسمك الكامل أو رقم هاتفك أو عنوانك. الحساب محفوظ على هذا المتصفح.</p></form></div>;
 }
 
 
@@ -405,7 +405,7 @@ function StoryBar({ uid, profile, friends, notify }) {
       const expiresAt = Timestamp.fromMillis(Date.now() + 48 * 60 * 60 * 1000);
       await addDoc(collection(db, 'stories'), {
         ownerUid: uid,
-        displayName: profile.displayName || 'عضو لَمّة',
+        displayName: profile.displayName || 'عضو HalaChat',
         username: profile.username || '',
         mediaType: isVideo ? 'video' : 'image',
         mediaUrl: result.secure_url,
@@ -475,7 +475,7 @@ function StoryBar({ uid, profile, friends, notify }) {
         {selectedFile && <p className="story-file-name">{selectedFile.name} · {(selectedFile.size / (1024 * 1024)).toFixed(1)} MB</p>}
         {!uploadReady && <p className="story-setup-note">ميزة الرفع جاهزة برمجيًا، لكن يلزم إعداد Cloudinary Upload Preset قبل تفعيل النشر.</p>}
         <button className="primary-btn full" type="submit" disabled={!selectedFile || uploading || !uploadReady}>{uploading ? 'جارٍ الرفع...' : 'نشر الستوري'}</button>
-        <p className="story-privacy-note">الستوريات تظهر لأصدقائك داخل لَمّة. رابط الوسائط نفسه قد يكون قابلًا للمشاهدة لمن يمتلكه.</p>
+        <p className="story-privacy-note">الستوريات تظهر لأصدقائك داخل HalaChat. رابط الوسائط نفسه قد يكون قابلًا للمشاهدة لمن يمتلكه.</p>
       </form>
     </div>}
 
@@ -561,9 +561,9 @@ function HomeView({ uid, profile, notify, onProfileUpdate, onCreate, onJoin, the
   const startCall = (friend, type) => window.dispatchEvent(new CustomEvent('lamma-start-call', { detail: { friend, type } }));
   const pageTitle = ({home:'الرئيسية',rooms:'الغرف',friends:'الأصدقاء',messages:'الرسائل',calls:'المكالمات',settings:'الإعدادات'})[section];
   return <main className="home-layout">
-    <div className="section-page-heading"><p className="eyebrow">لَمّة · مع أصحابك</p><h1>{pageTitle}</h1></div>
+    <div className="section-page-heading"><p className="eyebrow">HalaChat · مع أصحابك</p><h1>{pageTitle}</h1></div>
     {section === 'home' && <><StoryBar uid={uid} profile={profile} friends={friends} notify={notify} />
-      <section className="panel home-welcome"><h2>أهلًا بك في لَمّة، {profile.displayName}</h2><p className="muted">مكانكم للعب والتواصل مع الأصدقاء.</p><button className="primary-btn" onClick={() => setSection('rooms')}>ابدأ من الغرف ←</button></section>
+      <section className="panel home-welcome"><h2>أهلًا بك في HalaChat، {profile.displayName}</h2><p className="muted">مكانكم للعب والتواصل مع الأصدقاء.</p><button className="primary-btn" onClick={() => setSection('rooms')}>ابدأ من الغرف ←</button></section>
       <div className="creator-top-wrap"><CreatorCredit /></div>
       <div className="safety-strip"><span>🛡️</span><p>الغرف بالدعوة فقط. لا تشارك بياناتك الشخصية، واستخدم الدردشة مع الأشخاص الذين تعرفهم.</p></div>
     </>}
@@ -732,7 +732,7 @@ function SettingsView({ profile, uid, notify, onProfileUpdate, theme, onThemeCha
     <details className="settings-group settings-accordion" open>
       <summary className="settings-group-head"><span className="settings-head-title"><span className="settings-head-icon">◐</span>المظهر</span><i>APPEARANCE</i></summary>
       <div className="settings-group-content">
-        <div className="settings-theme-copy"><b>الوضع الليلي والعادي</b><small>اختر شكل لَمّة واحفظ تفضيلك على هذا الجهاز.</small></div>
+        <div className="settings-theme-copy"><b>الوضع الليلي والعادي</b><small>اختر شكل HalaChat واحفظ تفضيلك على هذا الجهاز.</small></div>
         <div className="theme-choice" role="group" aria-label="اختيار المظهر">
           <button type="button" className={theme === 'light' ? 'selected' : ''} aria-pressed={theme === 'light'} onClick={() => onThemeChange?.('light')}>عادي　☼</button>
           <button type="button" className={theme === 'dark' ? 'selected' : ''} aria-pressed={theme === 'dark'} onClick={() => onThemeChange?.('dark')}>ليلي　☾</button>
@@ -754,7 +754,7 @@ function SettingsView({ profile, uid, notify, onProfileUpdate, theme, onThemeCha
       </div>
     </details>
 
-    <div className="settings-about"><span className="settings-about-mark">ل</span><div><b>لَمّة</b><small>مساحة تجمع الأصدقاء</small></div><span className="settings-about-version">LAMMA</span></div>
+    <div className="settings-about"><span className="settings-about-mark">ل</span><div><b>HalaChat</b><small>مساحة تجمع الأصدقاء</small></div><span className="settings-about-version">LAMMA</span></div>
   </section>;
 }
 /* مشغل المقاطع الصوتية بتصميم قريب من واتساب */
@@ -1213,7 +1213,7 @@ function CallManager({ uid, profile, notify }) {
     {incoming && !active && <div className="lamma-call-screen" dir="rtl">
       <div className="lamma-call-top">
         <div className="lamma-call-top-leading"><button type="button" className="lamma-call-back" onClick={rejectCall} aria-label="رفض المكالمة"><CallGlyph name="back" /></button><span className="lamma-call-lock" aria-label="اتصال آمن"><CallGlyph name="lockPhone" /></span></div>
-        <span className="lamma-call-top-label">لَمّة · مكالمة واردة</span>
+        <span className="lamma-call-top-label">HalaChat · مكالمة واردة</span>
       </div>
       <div className="lamma-call-center">
         <div className="lamma-call-avatar-wrap"><span className="lamma-call-orbit orbit-a"/><span className="lamma-call-orbit orbit-b"/><span className="lamma-call-orbit orbit-c"/><span className="lamma-call-avatar">{(peerName || 'ص').trim().slice(0,1)}</span></div>
