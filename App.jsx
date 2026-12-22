@@ -70,7 +70,7 @@ function playLammaSound(kind = 'notification') {
 
 function App() {
   useEffect(() => { document.documentElement.lang = 'ar'; document.documentElement.dir = 'rtl'; }, []);
-  const [theme, setTheme] = useState(() => { try { return localStorage.getItem('lamma-theme') === 'light' ? 'light' : 'dark'; } catch { return 'dark'; } });
+  const [theme, setTheme] = useState(() => { try { return localStorage.getItem('lamma-theme') === 'dark' ? 'dark' : 'light'; } catch { return 'light'; } });
   const [boot, setBoot] = useState('loading');
   const [user, setUser] = useState(null);
   const [profile, setProfile] = useState(null);
@@ -628,7 +628,7 @@ function HomeView({ uid, profile, notify, onProfileUpdate, onCreate, onJoin, the
     const needle = chatSearch.trim().toLocaleLowerCase('ar');
     return !needle || (friend.displayName || '').toLocaleLowerCase('ar').includes(needle) || (friend.username || '').toLowerCase().includes(needle);
   }).sort((a, b) => (lastMessages[b.uid]?.createdAt?.toMillis?.() || 0) - (lastMessages[a.uid]?.createdAt?.toMillis?.() || 0));
-  const sectionTitles = { messages: 'المحادثات', updates: 'التحديثات', communities: 'المجتمعات', calls: 'المكالمات', friends: 'الأصدقاء', settings: 'الإعدادات' };
+  const sectionTitles = { messages: 'الدردشات', updates: 'التحديثات', communities: 'المجتمعات', calls: 'المكالمات', friends: 'الأصدقاء', settings: 'الإعدادات' };
   const messagePreview = (friend) => {
     const message = lastMessages[friend.uid];
     if (!message) return 'ابدأ محادثة جديدة';
@@ -757,7 +757,7 @@ function HomeView({ uid, profile, notify, onProfileUpdate, onCreate, onJoin, the
 
 function HomeDock({ active, onChange }) {
   const items = [
-    { id: 'messages', icon: '▤', label: 'المحادثات' },
+    { id: 'messages', icon: '▤', label: 'الدردشات' },
     { id: 'updates', icon: '◉', label: 'التحديثات' },
     { id: 'communities', icon: '♧', label: 'المجتمعات' },
     { id: 'calls', icon: '☎', label: 'المكالمات' },
