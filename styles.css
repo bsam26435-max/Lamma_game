@@ -2243,3 +2243,17 @@ html[data-theme="light"] body {
   background-color: #173e31 !important;
 }
 
+/* إزالة المستطيل الملوّن خلف عنصر التنقل النشط؛ يظل التمييز على الأيقونة فقط */
+.app-shell[data-theme="dark"] .wa-home-dock .dock-item.active,
+.app-shell[data-theme="light"] .wa-home-dock .dock-item.active,
+.app-shell .wa-home-dock .dock-item.active {
+  background: transparent !important;
+  background-color: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+.app-shell .wa-home-dock .dock-item.active .dock-icon {
+  border-radius: 20px !important;
+}
+
