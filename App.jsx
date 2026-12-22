@@ -961,8 +961,12 @@ function PrivateChat({ uid, profile, friend, notify, onClose }) {
     }, (error) => console.warn('Could not load read receipts:', error));
     const q = query(collection(db, 'conversations', conversationId, 'messages'), orderBy('createdAt', 'desc'), limit(100));
     const stopMessages = onSnapshot(q, (s) => {
-      setMessages(s.docs.map((d) => ({ id: d.id, ...d.data() })).reverse());
-      setDoc(conversationRef, { participants: [uid, friend.uid].sort(), readAt: { [uid]: serverTimestamp() } }, { merge: true }).catch((error) => console.warn('Could not mark conversation as read:', error));
+      const loadedMessages = s.docs.map((d) => ({ id: d.id, ...d.data() })).reverse();
+      setMessages(loadedMessages);
+      if (loadedMessages.length > 0) {
+        updateDoc(conversationRef, { [`readAt.${uid}`]: serverTimestamp() })
+          .catch((error) => console.warn('Could not mark conversation as read:', error));
+      }
     }, (e) => notifyRef.current('تعذّر تحميل المراسلة. تحقق من قواعد Firestore.'));
     return () => { stopConversation(); stopMessages(); };
   }, [conversationId, uid, friend.uid]);
@@ -1061,7 +1065,7 @@ function PrivateChat({ uid, profile, friend, notify, onClose }) {
           const mine = m.fromUid === uid;
           return <div key={m.id} className={`private-chat-bubble ${mine ? 'mine' : 'theirs'}`}>
             {m.type === 'audio' && m.audioUrl ? <VoiceMessagePlayer message={m} /> : <p>{m.text}</p>}
-            <time>{timeLabel(m.createdAt)}{mine && <span className={friendReadAt?.toMillis?.() >= (m.createdAt?.toMillis?.() || Infinity) ? 'wa-message-checks is-read' : 'wa-message-checks'} aria-label={friendReadAt?.toMillis?.() >= (m.createdAt?.toMillis?.() || Infinity) ? 'تمت قراءة الرسالة' : 'تم إرسال الرسالة'}>{friendReadAt?.toMillis?.() >= (m.createdAt?.toMillis?.() || Infinity) ? '✓✓' : '✓'}</span>}</time>
+            <time>{timeLabel(m.createdAt)}{mine && <span className={friendReadAt?.toMillis?.() != null && m.createdAt?.toMillis?.() != null && friendReadAt.toMillis() >= m.createdAt.toMillis() ? 'wa-message-checks is-read' : 'wa-message-checks'} aria-label={friendReadAt?.toMillis?.() != null && m.createdAt?.toMillis?.() != null && friendReadAt.toMillis() >= m.createdAt.toMillis() ? 'قرأ الصديق الرسالة' : 'تم إرسال الرسالة ولم تُقرأ بعد'}>✓✓</span>}</time>
           </div>;
         })}
       </div>
