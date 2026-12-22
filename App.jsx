@@ -948,19 +948,24 @@ function VoiceMessagePlayer({ message }) {
 
 /* نافذة المراسلة الخاصة مع أزرار الاتصال */
 function PrivateChat({ uid, profile, friend, notify, onClose }) {
-  const [messages, setMessages] = useState([]), [messageText, setMessageText] = useState(''), [sending, setSending] = useState(false);
+  const [messages, setMessages] = useState([]), [messageText, setMessageText] = useState(''), [sending, setSending] = useState(false), [friendReadAt, setFriendReadAt] = useState(null);
   const [recording, setRecording] = useState(false), [audioSending, setAudioSending] = useState(false);
   const recorderRef = useRef(null), audioChunksRef = useRef([]), recordingStartedRef = useRef(0);
   const notifyRef = useRef(notify);
   useEffect(() => { notifyRef.current = notify; }, [notify]);
   const conversationId = [uid, friend.uid].sort().join('__');
   useEffect(() => {
+    const conversationRef = doc(db, 'conversations', conversationId);
+    const stopConversation = onSnapshot(conversationRef, (snap) => {
+      setFriendReadAt(snap.exists() ? snap.data().readAt?.[friend.uid] || null : null);
+    }, (error) => console.warn('Could not load read receipts:', error));
     const q = query(collection(db, 'conversations', conversationId, 'messages'), orderBy('createdAt', 'desc'), limit(100));
-    return onSnapshot(q, (s) => {
+    const stopMessages = onSnapshot(q, (s) => {
       setMessages(s.docs.map((d) => ({ id: d.id, ...d.data() })).reverse());
-      setDoc(doc(db, 'conversations', conversationId), { participants: [uid, friend.uid].sort(), readAt: { [uid]: serverTimestamp() } }, { merge: true }).catch((error) => console.warn('Could not mark conversation as read:', error));
+      setDoc(conversationRef, { participants: [uid, friend.uid].sort(), readAt: { [uid]: serverTimestamp() } }, { merge: true }).catch((error) => console.warn('Could not mark conversation as read:', error));
     }, (e) => notifyRef.current('تعذّر تحميل المراسلة. تحقق من قواعد Firestore.'));
-  }, [conversationId]);
+    return () => { stopConversation(); stopMessages(); };
+  }, [conversationId, uid, friend.uid]);
   const send = async (e) => {
     e.preventDefault(); const text = messageText.trim(); if (!text || text.length > 1000 || sending) return; setSending(true);
     try {
@@ -1056,7 +1061,7 @@ function PrivateChat({ uid, profile, friend, notify, onClose }) {
           const mine = m.fromUid === uid;
           return <div key={m.id} className={`private-chat-bubble ${mine ? 'mine' : 'theirs'}`}>
             {m.type === 'audio' && m.audioUrl ? <VoiceMessagePlayer message={m} /> : <p>{m.text}</p>}
-            <time>{timeLabel(m.createdAt)}</time>
+            <time>{timeLabel(m.createdAt)}{mine && <span className={friendReadAt?.toMillis?.() >= (m.createdAt?.toMillis?.() || Infinity) ? 'wa-message-checks is-read' : 'wa-message-checks'} aria-label={friendReadAt?.toMillis?.() >= (m.createdAt?.toMillis?.() || Infinity) ? 'تمت قراءة الرسالة' : 'تم إرسال الرسالة'}>{friendReadAt?.toMillis?.() >= (m.createdAt?.toMillis?.() || Infinity) ? '✓✓' : '✓'}</span>}</time>
           </div>;
         })}
       </div>
