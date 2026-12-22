@@ -352,11 +352,11 @@ function StoryBar({ uid, profile, friends, notify }) {
   const grouped = useMemo(() => {
     const map = new Map();
     stories.forEach((story) => {
-      if (!map.has(story.ownerUid)) map.set(story.ownerUid, { ownerUid: story.ownerUid, displayName: story.displayName || 'صديق', username: story.username || '', items: [] });
+      if (!map.has(story.ownerUid)) { const ownerProfile = story.ownerUid === uid ? profile : friends.find((friend) => friend.uid === story.ownerUid); map.set(story.ownerUid, { ownerUid: story.ownerUid, displayName: story.displayName || ownerProfile?.displayName || 'صديق', username: story.username || ownerProfile?.username || '', photoUrl: ownerProfile?.profilePhotoUrl || '', items: [] }); }
       map.get(story.ownerUid).items.push(story);
     });
     return [...map.values()].sort((a, b) => a.ownerUid === uid ? -1 : b.ownerUid === uid ? 1 : 0);
-  }, [stories, uid]);
+  }, [stories, uid, profile, friends]);
 
   const uploadStory = async (event) => {
     event.preventDefault();
@@ -453,19 +453,29 @@ function StoryBar({ uid, profile, friends, notify }) {
   const openOwner = (owner) => setViewer({ ownerUid: owner.ownerUid, items: owner.items, index: 0 });
   const activeStory = viewer?.items?.[viewer.index];
 
+  const activeStory = viewer?.items?.[viewer.index];
+
   return <>
-    <section id="home-stories" className="story-strip" aria-label="حالات الأصدقاء">
-      <div className="story-strip-head"><div className="story-title-wrap"><div><p className="eyebrow">لحظات الأصدقاء</p><h2>الحالة</h2></div></div><span className="story-48h">تختفي بعد 48 ساعة</span></div>
-      <div className="story-list">
-        <button type="button" className="story-add" onClick={() => setShowComposer(true)}>
-          <span className="story-ring own"><span>＋</span></span><b>إضافة حالة</b>
-        </button>
-        {grouped.map((owner) => <button type="button" className="story-person" key={owner.ownerUid} onClick={() => openOwner(owner)}>
-          <span className="story-ring"><span>{(owner.displayName || '؟').slice(0, 1)}</span></span>
-          <b>{owner.ownerUid === uid ? 'حالتي' : owner.displayName}</b>
-        </button>)}
-        {grouped.length === 0 && <span className="story-empty">ستوريات أصدقاؤك هتظهر هنا.</span>}
+    <section className="wa-updates-content" aria-label="حالات الأصدقاء">
+      <div className="wa-status-heading"><h2>الحالة</h2><span className="wa-lock">♙</span></div>
+      <button type="button" className="wa-my-status" onClick={() => setShowComposer(true)}>
+        <span className="wa-status-avatar wa-own-status">
+          <Avatar name={profile.displayName} photoUrl={profile.profilePhotoUrl} />
+          <i>＋</i>
+        </span>
+        <span className="wa-status-copy"><b>إضافة حالة</b><small>شارك صورة أو مقطع فيديو</small></span>
+      </button>
+      <h3 className="wa-update-subtitle">التحديثات الأخيرة</h3>
+      <div className="wa-update-list">
+        {grouped.filter((owner) => owner.ownerUid !== uid).map((owner) => (
+          <button type="button" className="wa-update-row" key={owner.ownerUid} onClick={() => openOwner(owner)}>
+            <span className="wa-status-ring"><Avatar name={owner.displayName} photoUrl={owner.photoUrl} /></span>
+            <span className="wa-update-copy"><b>{owner.displayName}</b><small>{timeLabel(owner.items[0]?.createdAt)}</small></span>
+          </button>
+        ))}
+        {grouped.filter((owner) => owner.ownerUid !== uid).length === 0 && <div className="wa-updates-empty"><span>◉</span><b>لا توجد حالات جديدة</b><p>ستظهر هنا الحالات التي يشاركها أصدقاؤك.</p></div>}
       </div>
+      <div className="wa-status-privacy">تظل الحالة متاحة لمدة 48 ساعة، ويمكن لأصدقائك مشاهدتها داخل لَمّة.</div>
     </section>
 
     {showComposer && <div className="story-overlay" role="dialog" aria-modal="true" aria-label="إضافة حالة" onClick={(e) => { if (e.target === e.currentTarget && !uploading) setShowComposer(false); }}>
@@ -496,131 +506,263 @@ function StoryBar({ uid, profile, friends, notify }) {
 
 function HomeView({ uid, profile, notify, onProfileUpdate, onCreate, onJoin, theme, onThemeChange }) {
   const [joinCode, setJoinCode] = useState(''), [busy, setBusy] = useState(false), [error, setError] = useState('');
-  const [search, setSearch] = useState(''), [searching, setSearching] = useState(false), [searchResult, setSearchResult] = useState(null);
+  const [search, setSearch] = useState(''), [chatSearch, setChatSearch] = useState('');
+  const [searching, setSearching] = useState(false), [searchResult, setSearchResult] = useState(null);
   const [friendRequests, setFriendRequests] = useState([]), [inbox, setInbox] = useState([]), [friends, setFriends] = useState([]);
   const [sendingRequest, setSendingRequest] = useState(false), [activeChat, setActiveChat] = useState(null);
+  const [section, setSection] = useState('messages'), [showMenu, setShowMenu] = useState(false);
+  const [lastMessages, setLastMessages] = useState({}), [sentCalls, setSentCalls] = useState([]), [receivedCalls, setReceivedCalls] = useState([]);
+
   useEffect(() => {
-    const a = onSnapshot(query(collection(db, 'friendRequests'), where('fromUid', '==', uid)), (s) => setFriendRequests(s.docs.map((d) => ({ id: d.id, ...d.data() }))), (e) => notify('تعذّر تحميل الطلبات: ' + (e.code || e.message)));
-    const b = onSnapshot(query(collection(db, 'friendRequests'), where('toUid', '==', uid)), (s) => setInbox(s.docs.map((d) => ({ id: d.id, ...d.data() }))), (e) => notify('تعذّر تحميل الطلبات: ' + (e.code || e.message)));
+    const a = onSnapshot(query(collection(db, 'friendRequests'), where('fromUid', '==', uid)), (s) => setFriendRequests(s.docs.map((d) => ({ id: d.id, ...d.data() }))), (e) => notify('تعذّر تحميل طلبات الصداقة: ' + (e.code || e.message)));
+    const b = onSnapshot(query(collection(db, 'friendRequests'), where('toUid', '==', uid)), (s) => setInbox(s.docs.map((d) => ({ id: d.id, ...d.data() }))), (e) => notify('تعذّر تحميل طلبات الصداقة: ' + (e.code || e.message)));
     return () => { a(); b(); };
   }, [uid]);
+
   const acceptedIds = useMemo(() => [...new Set([...friendRequests, ...inbox].filter((x) => x.status === 'accepted').map((x) => x.fromUid === uid ? x.toUid : x.fromUid))], [friendRequests, inbox, uid]);
   useEffect(() => {
     setFriends([]);
-    const unsubs = acceptedIds.map((friendUid) => onSnapshot(doc(db, 'profiles', friendUid), (s) => setFriends((old) => { const rest = old.filter((x) => x.uid !== friendUid); return s.exists() ? [...rest, { uid: friendUid, ...s.data() }] : rest; })));
+    const unsubs = acceptedIds.map((friendUid) => onSnapshot(doc(db, 'profiles', friendUid), (s) => setFriends((old) => {
+      const rest = old.filter((x) => x.uid !== friendUid);
+      return s.exists() ? [...rest, { uid: friendUid, ...s.data() }] : rest;
+    }), (e) => console.warn('Friend profile listener:', e)));
     return () => unsubs.forEach((u) => u());
   }, [acceptedIds.join('|')]);
 
+  const friendIdsKey = friends.map((friend) => friend.uid).sort().join('|');
+  useEffect(() => {
+    setLastMessages({});
+    const unsubs = friends.map((friend) => {
+      const conversationId = [uid, friend.uid].sort().join('__');
+      return onSnapshot(query(collection(db, 'conversations', conversationId, 'messages'), orderBy('createdAt', 'desc'), limit(1)), (snap) => {
+        const latest = snap.docs[0];
+        setLastMessages((old) => ({ ...old, [friend.uid]: latest ? { id: latest.id, ...latest.data() } : null }));
+      }, (e) => console.warn('Conversation preview listener:', e));
+    });
+    return () => unsubs.forEach((unsubscribe) => unsubscribe());
+  }, [friendIdsKey, uid]);
+
+  useEffect(() => {
+    const a = onSnapshot(query(collection(db, 'calls'), where('callerUid', '==', uid)), (snap) => setSentCalls(snap.docs.map((d) => ({ id: d.id, ...d.data() }))), (e) => console.warn('Outgoing calls history:', e));
+    const b = onSnapshot(query(collection(db, 'calls'), where('calleeUid', '==', uid)), (snap) => setReceivedCalls(snap.docs.map((d) => ({ id: d.id, ...d.data() }))), (e) => console.warn('Incoming calls history:', e));
+    return () => { a(); b(); };
+  }, [uid]);
+
+  const callHistory = useMemo(() => {
+    const unique = new Map();
+    [...sentCalls, ...receivedCalls].forEach((call) => unique.set(call.id, call));
+    return [...unique.values()].filter((call) => call.status !== 'ringing')
+      .sort((a, b) => (b.createdAt?.toMillis?.() || 0) - (a.createdAt?.toMillis?.() || 0));
+  }, [sentCalls, receivedCalls]);
+
   const findFriend = async (e) => {
-    e.preventDefault(); const handle = cleanUsername(search);
-    if (!/^[a-z0-9_]{3,16}$/.test(handle)) { setSearchResult({ error: 'اكتب اسم مستخدم صحيحًا.' }); return; }
+    e.preventDefault();
+    const handle = cleanUsername(search);
+    if (!/^[a-z0-9_]{3,16}$/.test(handle)) { setSearchResult({ error: 'أدخل اسم مستخدم صحيحًا.' }); return; }
     setSearching(true); setSearchResult(null);
     try {
       const us = await getDoc(doc(db, 'usernames', handle));
-      if (!us.exists()) { setSearchResult({ error: 'لم نعثر على اسم المستخدم هذا.' }); return; }
+      if (!us.exists()) { setSearchResult({ error: 'لم يتم العثور على اسم المستخدم.' }); return; }
       const targetUid = us.data().uid;
       if (targetUid === uid) { setSearchResult({ error: 'هذا اسم المستخدم الخاص بك.' }); return; }
       const ps = await getDoc(doc(db, 'profiles', targetUid));
       if (!ps.exists()) { setSearchResult({ error: 'هذا الحساب غير متاح حاليًا.' }); return; }
       setSearchResult({ user: { uid: targetUid, ...ps.data() }, connected: acceptedIds.includes(targetUid), outgoing: friendRequests.find((r) => r.toUid === targetUid), incoming: inbox.find((r) => r.fromUid === targetUid) });
-    } catch (x) { setSearchResult({ error: 'تعذّر البحث: ' + (x.code || x.message) }); } finally { setSearching(false); }
+    } catch (x) { setSearchResult({ error: 'تعذّر البحث: ' + (x.code || x.message) }); }
+    finally { setSearching(false); }
   };
+
   const sendRequest = async () => {
-    const target = searchResult?.user; if (!target || sendingRequest) return; setSendingRequest(true);
+    const target = searchResult?.user;
+    if (!target || sendingRequest) return;
+    setSendingRequest(true);
     try {
       const q1 = query(collection(db, 'friendRequests'), where('fromUid', '==', uid), where('toUid', '==', target.uid), limit(1));
       const q2 = query(collection(db, 'friendRequests'), where('fromUid', '==', target.uid), where('toUid', '==', uid), limit(1));
       const [a, b] = await Promise.all([getDocs(q1), getDocs(q2)]);
       if (!a.empty || !b.empty) { notify('يوجد طلب صداقة سابق بالفعل.'); return; }
       await addDoc(collection(db, 'friendRequests'), { fromUid: uid, toUid: target.uid, fromUsername: profile.username, toUsername: target.username, status: 'pending', createdAt: serverTimestamp() });
-      setSearchResult((p) => ({ ...p, outgoing: { status: 'pending' } })); notify('تم إرسال طلب الصداقة.');
-    } catch (x) { notify('فشل إرسال الطلب: ' + (x.code || x.message)); } finally { setSendingRequest(false); }
+      setSearchResult((p) => ({ ...p, outgoing: { status: 'pending' } }));
+      notify('تم إرسال طلب الصداقة.');
+    } catch (x) { notify('تعذّر إرسال الطلب: ' + (x.code || x.message)); }
+    finally { setSendingRequest(false); }
   };
+
   const acceptRequest = async (r) => {
     try {
       await updateDoc(doc(db, 'friendRequests', r.id), { status: 'accepted', acceptedAt: serverTimestamp() });
       const common = { requestId: r.id, createdAt: serverTimestamp() };
       await setDoc(doc(db, 'friendships', r.fromUid, 'friends', r.toUid), { ...common, ownerUid: r.fromUid, friendUid: r.toUid });
       await setDoc(doc(db, 'friendships', r.toUid, 'friends', r.fromUid), { ...common, ownerUid: r.toUid, friendUid: r.fromUid });
-      notify('أصبحتما صديقين ويمكنكما المراسلة والاتصال.');
+      notify('أصبحتما صديقين، ويمكنكما الآن المراسلة والاتصال.');
     } catch (x) { notify('تعذّر قبول الطلب: ' + (x.code || x.message)); }
   };
-  const rejectRequest = async (r) => { try { await deleteDoc(doc(db, 'friendRequests', r.id)); notify('تم حذف الطلب.'); } catch (x) { notify('تعذّر حذف الطلب: ' + (x.code || x.message)); } };
+  const rejectRequest = async (r) => {
+    try { await deleteDoc(doc(db, 'friendRequests', r.id)); notify('تم حذف الطلب.'); }
+    catch (x) { notify('تعذّر حذف الطلب: ' + (x.code || x.message)); }
+  };
   const removeFriend = async (friendUid) => {
     try {
-      const ref = doc(db, 'friendships', uid, 'friends', friendUid); if ((await getDoc(ref)).exists()) await deleteDoc(ref);
+      const ref = doc(db, 'friendships', uid, 'friends', friendUid);
+      if ((await getDoc(ref)).exists()) await deleteDoc(ref);
       const req = [...friendRequests, ...inbox].find((r) => r.status === 'accepted' && ((r.fromUid === uid && r.toUid === friendUid) || (r.fromUid === friendUid && r.toUid === uid)));
       if (req) await deleteDoc(doc(db, 'friendRequests', req.id));
       notify('تم حذف الصديق من قائمتك.');
     } catch (x) { notify('تعذّر حذف الصديق: ' + (x.code || x.message)); }
   };
-  const create = async () => { setBusy(true); setError(''); try { await onCreate(); } catch (x) { setError(x.message); } finally { setBusy(false); } };
-  const join = async (e) => { e.preventDefault(); setBusy(true); setError(''); try { await onJoin(joinCode); } catch (x) { setError(x.message); } finally { setBusy(false); } };
-  const pendingInbox = inbox.filter((x) => x.status === 'pending'), pendingOut = friendRequests.filter((x) => x.status === 'pending');
 
-  const [section, setSection] = useState('home');
+  const create = async () => {
+    setBusy(true); setError('');
+    try { await onCreate(); } catch (x) { setError(x.message); }
+    finally { setBusy(false); }
+  };
+  const join = async (e) => {
+    e.preventDefault(); setBusy(true); setError('');
+    try { await onJoin(joinCode); } catch (x) { setError(x.message); }
+    finally { setBusy(false); }
+  };
+  const pendingInbox = inbox.filter((x) => x.status === 'pending');
+  const pendingOut = friendRequests.filter((x) => x.status === 'pending');
   const startCall = (friend, type) => window.dispatchEvent(new CustomEvent('lamma-start-call', { detail: { friend, type } }));
-  const pageTitle = ({home:'الرئيسية',rooms:'الغرف',friends:'الأصدقاء',messages:'الرسائل',calls:'المكالمات',settings:'الإعدادات'})[section];
-  return <main className="home-layout">
-    <div className="section-page-heading"><p className="eyebrow">لَمّة · مع أصدقاؤك</p><h1>{pageTitle}</h1></div>
-    {section === 'home' && <><StoryBar uid={uid} profile={profile} friends={friends} notify={notify} />
-      <section className="panel home-welcome"><h2>مرحبًا بك في لَمّة، {profile.displayName}</h2><p className="muted">مساحتك للعب والتواصل مع الأصدقاء.</p><button className="primary-btn" onClick={() => setSection('rooms')}>ابدأ من الغرف ←</button></section>
-      <div className="creator-top-wrap"><CreatorCredit /></div>
-      <div className="safety-strip"><span>🛡️</span><p>الغرف بالدعوة فقط. لا تشارك بياناتك الشخصية، واستخدم الدردشة مع الأشخاص الذين تعرفهم.</p></div>
-    </>}
-    {section === 'rooms' && <section id="home-rooms" className="hero-card"><div className="hero-copy"><p className="eyebrow">حان وقت لَمّة الأصدقاء</p><h2>اجمع أصدقاءك،<br /><span>ودع التحدي يبدأ!</span></h2><p className="hero-sub">غرف خاصة، وألعاب الرسم والتخمين، واكتشاف الجاسوس، ومحادثات مباشرة مع أصدقائك.</p><div className="hero-actions"><button className="primary-btn" onClick={create} disabled={busy}>{busy ? 'جارٍ إنشاء الغرفة...' : '＋ أنشئ غرفة'}</button><form className="join-form" onSubmit={join}><input value={joinCode} onChange={(e) => setJoinCode(e.target.value.toUpperCase())} placeholder="رمز الغرفة" maxLength={6} dir="ltr" /><button className="secondary-btn" disabled={busy || joinCode.length !== 6}>انضمام</button></form></div>{error && <p className="error-text">{error}</p>}</div><div className="hero-art" aria-hidden="true"><div className="orbit orbit-one" /><div className="orbit orbit-two" /><div className="floating-card card-a">⚡ أسرع إجابة</div><div className="floating-card card-b">🏆 نقاط ومنافسة</div><div className="game-token">ل</div><span className="spark spark-a">✦</span><span className="spark spark-b">✧</span></div></section>}
-    {section === 'friends' && <section id="home-friends" className="panel friends-panel"><div className="panel-heading"><div><p className="eyebrow">العبوا معًا</p><h2>الأصدقاء <span className="count-pill">{friends.length}</span></h2></div><span className="panel-icon">♧</span></div>
+  const filteredFriends = [...friends].filter((friend) => {
+    const needle = chatSearch.trim().toLocaleLowerCase('ar');
+    return !needle || (friend.displayName || '').toLocaleLowerCase('ar').includes(needle) || (friend.username || '').toLowerCase().includes(needle);
+  }).sort((a, b) => (lastMessages[b.uid]?.createdAt?.toMillis?.() || 0) - (lastMessages[a.uid]?.createdAt?.toMillis?.() || 0));
+  const sectionTitles = { messages: 'المحادثات', updates: 'التحديثات', communities: 'المجتمعات', calls: 'المكالمات', friends: 'الأصدقاء', settings: 'الإعدادات' };
+  const messagePreview = (friend) => {
+    const message = lastMessages[friend.uid];
+    if (!message) return 'ابدأ محادثة جديدة';
+    if (message.type === 'audio') return '🎤 رسالة صوتية';
+    return message.text || 'رسالة';
+  };
+  const displayCallDate = (call) => call.createdAt?.toDate
+    ? call.createdAt.toDate().toLocaleString('ar-EG', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+    : 'مكالمة سابقة';
+  const personForCall = (call) => {
+    const otherUid = call.callerUid === uid ? call.calleeUid : call.callerUid;
+    return friends.find((friend) => friend.uid === otherUid) || {
+      uid: otherUid,
+      displayName: call.callerUid === uid ? call.calleeName : call.callerName,
+      username: '',
+    };
+  };
+
+  const headerTitle = sectionTitles[section] || 'لَمّة';
+  return <main className="home-layout wa-home-layout" dir="rtl">
+    <header className="wa-page-header">
+      <div className="wa-header-line">
+        {section === 'messages'
+          ? <div className="wa-brand-title">لَمّة</div>
+          : <div className="wa-section-title">{headerTitle}</div>}
+        <div className="wa-header-actions">
+          {section === 'messages' && <button type="button" aria-label="المكالمات" onClick={() => setSection('calls')}><span>▣</span></button>}
+          {(section === 'updates' || section === 'communities' || section === 'calls') && <button type="button" aria-label="بحث عن الأصدقاء" onClick={() => setSection('friends')}><span>⌕</span></button>}
+          <button type="button" aria-label="القائمة" onClick={() => setShowMenu((value) => !value)}>⋮</button>
+        </div>
+      </div>
+      {section === 'messages' && <label className="wa-search-box"><span>⌕</span><input value={chatSearch} onChange={(e) => setChatSearch(e.target.value)} placeholder="البحث عن محادثة أو جهة اتصال" /></label>}
+      {section === 'friends' && <button className="wa-back-link" type="button" onClick={() => setSection('messages')}>‹ العودة إلى المحادثات</button>}
+      {section === 'settings' && <button className="wa-back-link" type="button" onClick={() => setSection('messages')}>‹ العودة إلى المحادثات</button>}
+      {showMenu && <div className="wa-menu">
+        <button type="button" onClick={() => { setSection('friends'); setShowMenu(false); }}>إضافة صديق</button>
+        <button type="button" onClick={() => { setSection('settings'); setShowMenu(false); }}>الإعدادات</button>
+        <button type="button" onClick={() => { onThemeChange?.(theme === 'light' ? 'dark' : 'light'); setShowMenu(false); }}>تغيير المظهر</button>
+      </div>}
+    </header>
+
+    {section === 'messages' && <section className="wa-messages-screen">
+      <div className="wa-chat-filters">
+        <button className="active" type="button">الكل</button>
+        <button type="button" onClick={() => setSection('friends')}>الأصدقاء</button>
+        <button type="button" onClick={() => setSection('communities')}>المجموعات</button>
+      </div>
+      <div className="wa-chat-list">
+        {filteredFriends.length === 0
+          ? <div className="wa-empty-state"><span>▤</span><b>{chatSearch ? 'لا توجد نتائج' : 'لا توجد محادثات بعد'}</b><p>{chatSearch ? 'جرّب البحث باسم آخر.' : 'أضف أصدقاءك لبدء المحادثة.'}</p><button type="button" onClick={() => setSection('friends')}>＋ إضافة صديق</button></div>
+          : filteredFriends.map((friend) => {
+            const latest = lastMessages[friend.uid];
+            const stamp = latest?.createdAt?.toDate ? latest.createdAt.toDate().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }) : '';
+            return <button type="button" className="wa-chat-row" key={friend.uid} onClick={() => setActiveChat(friend)}>
+              <Avatar name={friend.displayName} online={friend.onlineUntil?.toMillis?.() > Date.now()} photoUrl={friend.profilePhotoUrl} />
+              <span className="wa-chat-copy"><b>{friend.displayName}</b><small>{messagePreview(friend)}</small></span>
+              <span className="wa-chat-meta"><time>{stamp || (friend.onlineUntil?.toMillis?.() > Date.now() ? 'متصل' : '')}</time>{friend.onlineUntil?.toMillis?.() > Date.now() && <i className="wa-online-dot" />}</span>
+            </button>;
+          })}
+      </div>
+      <button type="button" className="wa-compose-button" aria-label="بدء محادثة جديدة" onClick={() => setSection('friends')}>＋</button>
+    </section>}
+
+    {section === 'updates' && <section className="wa-updates-screen">
+      <StoryBar uid={uid} profile={profile} friends={friends} notify={notify} />
+    </section>}
+
+    {section === 'communities' && <section className="wa-communities-screen">
+      <div className="wa-communities-intro"><div className="wa-community-symbol">♧</div><h2>مجتمعات الأصدقاء</h2><p>اجمع أصدقاءك في غرف مشتركة، وابدأوا الألعاب والتحديات معًا.</p></div>
+      <div className="wa-community-action-card">
+        <span className="wa-community-action-icon">＋</span><div><b>إنشاء غرفة جماعية</b><small>أنشئ غرفة وشارك رمز الدعوة مع أصدقائك.</small></div>
+        <button type="button" onClick={create} disabled={busy}>{busy ? 'جارٍ الإنشاء...' : 'إنشاء'}</button>
+      </div>
+      <form className="wa-join-community" onSubmit={join}>
+        <label>الانضمام إلى غرفة</label>
+        <div><input value={joinCode} onChange={(e) => setJoinCode(e.target.value.toUpperCase())} placeholder="أدخل رمز الغرفة" maxLength={6} dir="ltr" /><button type="submit" disabled={busy || joinCode.trim().length !== 6}>انضمام</button></div>
+        {error && <p className="error-text">{error}</p>}
+      </form>
+      <div className="wa-community-note"><b>ماذا يمكنك أن تفعل؟</b><p>يمكنك اللعب مع أصدقائك، والرسم والتخمين، واكتشاف الجاسوس، والتواصل داخل الغرفة.</p></div>
+    </section>}
+
+    {section === 'calls' && <section className="wa-calls-screen">
+      <div className="wa-call-shortcuts">
+        <button type="button" onClick={() => setSection('friends')}><span>☎</span><small>اتصال</small></button>
+        <button type="button" onClick={() => setSection('friends')}><span>▦</span><small>جهات الاتصال</small></button>
+        <button type="button" onClick={() => setSection('friends')}><span>⌕</span><small>بحث</small></button>
+        <button type="button" onClick={() => setSection('friends')}><span>＋</span><small>إضافة</small></button>
+      </div>
+      <h2 className="wa-list-heading">الأخيرة</h2>
+      {callHistory.length === 0
+        ? <div className="wa-empty-state"><span>☎</span><b>لا توجد مكالمات بعد</b><p>ستظهر هنا المكالمات التي تجريها مع أصدقائك.</p><button type="button" onClick={() => setSection('friends')}>بدء مكالمة</button></div>
+        : <div className="wa-call-list">{callHistory.map((call) => {
+          const person = personForCall(call);
+          const outgoing = call.callerUid === uid;
+          const missed = !outgoing && call.status === 'rejected';
+          const friend = friends.find((entry) => entry.uid === person.uid);
+          return <div className="wa-call-row" key={call.id}>
+            <Avatar name={person.displayName} photoUrl={person.profilePhotoUrl || friend?.profilePhotoUrl} />
+            <div className="wa-call-copy"><b className={missed ? 'missed' : ''}>{person.displayName || 'مستخدم لَمّة'}</b><small><span className={outgoing ? 'outgoing' : 'incoming'}>{outgoing ? '↗' : '↙'}</span>{displayCallDate(call)} · {call.type === 'video' ? 'مكالمة فيديو' : 'مكالمة صوتية'}</small></div>
+            <button type="button" aria-label="إعادة الاتصال" onClick={() => { if (friend) startCall(friend, call.type || 'audio'); else setSection('friends'); }}>☎</button>
+          </div>;
+        })}</div>}
+      <button type="button" className="wa-compose-button" aria-label="بدء مكالمة جديدة" onClick={() => setSection('friends')}>☎</button>
+    </section>}
+
+    {section === 'friends' && <section className="wa-friends-screen">
+      <div className="panel-heading"><div><p className="eyebrow">إدارة جهات الاتصال</p><h2>الأصدقاء <span className="count-pill">{friends.length}</span></h2></div></div>
       <form className="search-form" onSubmit={findFriend}><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="ابحث باسم المستخدم" dir="ltr" /><button className="icon-btn" disabled={searching} aria-label="بحث">⌕</button></form>
       {searchResult?.error && <p className="inline-message">{searchResult.error}</p>}
       {searchResult?.user && <div className="search-result"><Avatar name={searchResult.user.displayName} photoUrl={searchResult.user.profilePhotoUrl} /><div className="friend-details"><b>{searchResult.user.displayName}</b><span dir="ltr">@{searchResult.user.username}</span></div>{searchResult.connected ? <span className="status-chip">صديق</span> : searchResult.incoming?.status === 'pending' ? <span className="status-chip">أرسل إليك طلبًا</span> : searchResult.outgoing?.status === 'pending' ? <span className="status-chip">تم الإرسال</span> : <button className="tiny-primary" onClick={sendRequest} disabled={sendingRequest}>＋ إضافة</button>}</div>}
       <div className="subheading"><span>طلبات الصداقة</span>{pendingInbox.length > 0 && <b>{pendingInbox.length}</b>}</div>
-      {pendingInbox.length === 0 ? <p className="empty-small">لا توجد طلبات جديدة.</p> : pendingInbox.map((r) => <div className="request-row" key={r.id}><div className="avatar mini">{r.fromUsername?.slice(0, 1)?.toUpperCase() || '؟'}</div><div className="friend-details"><b>@{r.fromUsername}</b><span>طلب إضافتك</span></div><button className="tiny-primary" onClick={() => acceptRequest(r)}>قبول</button><button className="tiny-ghost" onClick={() => rejectRequest(r)}>×</button></div>)}
+      {pendingInbox.length === 0 ? <p className="empty-small">لا توجد طلبات جديدة.</p> : pendingInbox.map((request) => <div className="request-row" key={request.id}><div className="avatar mini">{request.fromUsername?.slice(0, 1)?.toUpperCase() || '؟'}</div><div className="friend-details"><b>@{request.fromUsername}</b><span>طلب إضافتك</span></div><button className="tiny-primary" onClick={() => acceptRequest(request)}>قبول</button><button className="tiny-ghost" onClick={() => rejectRequest(request)}>×</button></div>)}
       <div className="subheading"><span>قائمة أصدقائك</span><span className="live-legend"><i /> متصل الآن</span></div>
-      {friends.length === 0 ? <div className="empty-state"><span>👋</span><p>أضف أصدقاءك باستخدام اسم المستخدم لتتمكنوا من اللعب معًا.</p></div> : friends.map((f) => { const online = f.onlineUntil?.toMillis?.() > Date.now(); return <div className="friend-row" key={f.uid}><Avatar name={f.displayName} online={online} photoUrl={f.profilePhotoUrl} /><div className="friend-details"><b>{f.displayName}</b><span dir="ltr">@{f.username}</span></div><span className={`friend-status ${online ? 'is-online' : ''}`}>{online ? 'متصل' : 'غير متصل'}</span><button className="tiny-primary" onClick={() => setActiveChat(f)}>💬 مراسلة</button><button className="tiny-ghost" title="حذف الصديق" onClick={() => removeFriend(f.uid)}>⋯</button></div>; })}
-      {pendingOut.length > 0 && <p className="pending-note">لديك {pendingOut.length} طلب صداقة قيد الانتظار.</p>}
+      {friends.length === 0 ? <div className="empty-state"><span>👋</span><p>أضف أصدقاءك باستخدام اسم المستخدم لتتمكنوا من التواصل واللعب معًا.</p></div> : friends.map((friend) => {
+        const online = friend.onlineUntil?.toMillis?.() > Date.now();
+        return <div className="friend-row" key={friend.uid}><Avatar name={friend.displayName} online={online} photoUrl={friend.profilePhotoUrl} /><div className="friend-details"><b>{friend.displayName}</b><span dir="ltr">@{friend.username}</span></div><span className={`friend-status ${online ? 'is-online' : ''}`}>{online ? 'متصل' : 'غير متصل'}</span><button className="tiny-primary" onClick={() => setActiveChat(friend)}>مراسلة</button><button className="tiny-ghost" title="إزالة الصديق" onClick={() => removeFriend(friend.uid)}>⋯</button></div>;
+      })}
+      {pendingOut.length > 0 && <p className="pending-note">لديك {pendingOut.length} طلبات صداقة قيد الانتظار.</p>}
     </section>}
-    {section === 'messages' && <section className="messages-screen" aria-label="الرسائل والمحادثات">
-      <header className="messages-topbar">
-        <div className="messages-top-actions">
-          <button type="button" aria-label="المزيد" onClick={() => notify('إعدادات خيارات الرسائل غير متاحة حاليًا')}>⋮</button>
-          <button type="button" aria-label="بحث عن صديق" onClick={() => setSection('friends')}>⌕</button>
-          <button type="button" aria-label="الحالة" onClick={() => setSection('home')}>◎</button>
-        </div>
-        <div className="messages-heading"><h1>الرسائل</h1><p>تواصل خاص</p></div>
-      </header>
-      <nav className="messages-tabs" aria-label="أقسام التواصل">
-        <button type="button" onClick={() => setSection('calls')}>المكالمات</button>
-        <button type="button" onClick={() => setSection('home')}>الحالة</button>
-        <button type="button" className="selected" aria-current="page">المحادثات <span>{friends.length}</span></button>
-        <button type="button" onClick={() => setSection('friends')}>♟ الأصدقاء</button>
-      </nav>
-      <div className="messages-contact-list">
-        {friends.length === 0 ? <div className="messages-empty"><span>✉</span><b>لا توجد محادثات بعد</b><p>أضف أصدقاءك لبدء التواصل معهم.</p><button type="button" onClick={() => setSection('friends')}>＋ إضافة أصدقاء</button></div> : friends.map((f) => <button type="button" className="messages-contact" key={f.uid} onClick={() => setActiveChat(f)}>
-          <Avatar name={f.displayName} online={f.onlineUntil?.toMillis?.() > Date.now()} photoUrl={f.profilePhotoUrl}/>
-          <span className="messages-contact-info"><b>{f.displayName}</b><small dir="ltr">@{f.username}</small></span>
-          <span className="messages-contact-date">اليوم</span>
-        </button>)}
-      </div>
-      <button type="button" className="messages-compose" aria-label="بدء مراسلة جديدة" onClick={() => setSection('friends')}>▤</button>
-    </section>}
+
     {section === 'settings' && <SettingsView profile={profile} uid={uid} notify={notify} onProfileUpdate={onProfileUpdate} theme={theme} onThemeChange={onThemeChange} />}
-    {section === 'calls' && <section className="panel friends-panel"><div className="panel-heading"><div><p className="eyebrow">اتصال بالأصدقاء</p><h2>المكالمات</h2></div><span className="panel-icon">☎</span></div>{friends.length===0?<p className="empty-small">أضف أصدقاء لتتمكن من إجراء المكالمات.</p>:friends.map(f=><div className="friend-row" key={f.uid}><Avatar name={f.displayName} online={f.onlineUntil?.toMillis?.()>Date.now()}/><div className="friend-details"><b>{f.displayName}</b><span>{f.onlineUntil?.toMillis?.()>Date.now()?'متصل الآن':'غير متصل'}</span></div><button className="tiny-primary" onClick={()=>startCall(f,'audio')}>☎ مكالمة صوتية</button><button className="tiny-ghost" onClick={()=>startCall(f,'video')}>فيديو</button></div>)}</section>}
-    <HomeDock active={section} onChange={setSection} />
+    <HomeDock active={section} onChange={(next) => { setSection(next); setShowMenu(false); }} />
     {activeChat && <PrivateChat uid={uid} profile={profile} friend={activeChat} notify={notify} onClose={() => setActiveChat(null)} />}
   </main>;
 }
 
-
 function HomeDock({ active, onChange }) {
   const items = [
-    { id: 'home', icon: '⌂', label: 'الرئيسية' },
-    { id: 'rooms', icon: '▦', label: 'الغرف' },
-    { id: 'friends', icon: '♧', label: 'الأصدقاء' },
-    { id: 'messages', icon: '▤', label: 'الرسائل' },
-    { id: 'calls', icon: '◉', label: 'المكالمات' },
-    { id: 'settings', icon: '⚙', label: 'الإعدادات' },
+    { id: 'messages', icon: '▤', label: 'المحادثات' },
+    { id: 'updates', icon: '◉', label: 'التحديثات' },
+    { id: 'communities', icon: '♧', label: 'المجتمعات' },
+    { id: 'calls', icon: '☎', label: 'المكالمات' },
   ];
-  return <nav className="home-dock" aria-label="التنقل الرئيسي في لمة">
+  return <nav className="home-dock wa-home-dock" aria-label="التنقل الرئيسي في لَمّة">
     {items.map((item) => <button key={item.id} type="button" className={`dock-item ${active === item.id ? 'active' : ''}`} onClick={() => onChange(item.id)} aria-current={active === item.id ? 'page' : undefined} aria-label={item.label}>
       <span className="dock-icon" aria-hidden="true">{item.icon}</span><span className="dock-label">{item.label}</span>
     </button>)}
