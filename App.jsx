@@ -70,7 +70,7 @@ function playLammaSound(kind = 'notification') {
 
 function App() {
   useEffect(() => { document.documentElement.lang = 'ar'; document.documentElement.dir = 'rtl'; }, []);
-  const [theme, setTheme] = useState(() => { try { return localStorage.getItem('lamma-theme') === 'dark' ? 'dark' : 'light'; } catch { return 'light'; } });
+  const [theme, setTheme] = useState(() => { try { return localStorage.getItem('lamma-theme-v2') === 'dark' ? 'dark' : 'light'; } catch { return 'light'; } });
   const [boot, setBoot] = useState('loading');
   const [user, setUser] = useState(null);
   const [profile, setProfile] = useState(null);
@@ -89,7 +89,7 @@ function App() {
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
     document.documentElement.style.colorScheme = theme;
-    try { localStorage.setItem('lamma-theme', theme); } catch {}
+    try { localStorage.setItem('lamma-theme-v2', theme); } catch {}
   }, [theme]);
 
   useEffect(() => {
