@@ -9,7 +9,7 @@ import { getMessaging, isSupported, getToken, onMessage } from 'firebase/messagi
 
 async function getRtcConfig() {
   const idToken = await auth.currentUser?.getIdToken();
-  if (!idToken) throw new Error('يجب تسجيل الدخول قبل بدء المكالمة.');
+  if (!idToken) throw new Error('يجب تسجيل الانضمام قبل بدء المكالمة.');
   const response = await fetch('https://lamma-turn.bsam26435.workers.dev/turn-credentials', {
     method: 'POST',
     headers: { Authorization: `Bearer ${idToken}`, 'Content-Type': 'application/json' },
@@ -69,6 +69,7 @@ function playLammaSound(kind = 'notification') {
 }
 
 function App() {
+  useEffect(() => { document.documentElement.lang = 'ar'; document.documentElement.dir = 'rtl'; }, []);
   const [theme, setTheme] = useState(() => { try { return localStorage.getItem('lamma-theme') === 'light' ? 'light' : 'dark'; } catch { return 'dark'; } });
   const [boot, setBoot] = useState('loading');
   const [user, setUser] = useState(null);
@@ -154,7 +155,7 @@ function App() {
   };
   const enterRoom = async (rawCode) => {
     const code = rawCode.trim().toUpperCase();
-    if (!/^[A-Z2-9]{6}$/.test(code)) throw new Error('اكتب كود الغرفة المكوّن من 6 أحرف أو أرقام.');
+    if (!/^[A-Z2-9]{6}$/.test(code)) throw new Error('اكتب رمز الغرفة المكوّن من 6 أحرف أو أرقام.');
     const roomRef = doc(db, 'rooms', code);
     const roomSnap = await getDoc(roomRef);
     if (!roomSnap.exists()) throw new Error('الغرفة غير موجودة. تأكد من الكود أو الرابط.');
@@ -202,7 +203,7 @@ function App() {
       : <HomeView uid={user.uid} profile={profile} notify={notify} theme={theme} onThemeChange={setTheme} onProfileUpdate={(next) => setProfile((old) => ({ ...old, ...next }))} onCreate={createRoom} onJoin={enterRoom} />}
     <CallManager uid={user.uid} profile={profile} notify={notify} />
     {toast && <div className="toast" role="status">{toast}</div>}
-    <footer className="site-footer"><span>لَمّة · العبوا باحترام، وخلي التحديات آمنة وممتعة للجميع.</span></footer>
+    <footer className="site-footer"><span>لَمّة · العبوا باحترام، واجعلوا التحديات آمنة وممتعة للجميع.</span></footer>
   </div>;
 }
 
@@ -300,7 +301,7 @@ function PushNotifications({ uid, notify }) {
 }
 
 function SetupScreen() {
-  return <div className="setup-page"><div className="setup-card"><div className="brand-mark large">ل</div><p className="eyebrow">لعبة الأصدقاء أونلاين</p><h1>أهلًا بك في <span>لَمّة</span></h1><p className="muted">ملفات اللعبة جاهزة، لكن يلزم ربطها بمشروع Firebase مجاني حتى تعمل الحسابات والغرف والدردشة المباشرة على الإنترنت.</p><div className="setup-steps"><div><b>1</b><span>أنشئ مشروعًا من <a href="https://console.firebase.google.com/" target="_blank" rel="noreferrer">Firebase Console</a>.</span></div><div><b>2</b><span>فعّل تسجيل الدخول المجهول Anonymous وأنشئ قاعدة Firestore.</span></div><div><b>3</b><span>انسخ مفاتيح تطبيق الويب إلى ملف <code>.env.local</code> ثم انشر الموقع.</span></div></div><p className="small-note">ستجد الخطوات كاملة، مع قواعد حماية قاعدة البيانات، في ملف README داخل المشروع.</p></div></div>;
+  return <div className="setup-page"><div className="setup-card"><div className="brand-mark large">ل</div><p className="eyebrow">لعبة الأصدقاء أونلاين</p><h1>أهلًا بك في <span>لَمّة</span></h1><p className="muted">ملفات اللعبة جاهزة، لكن يلزم ربطها بمشروع Firebase مجاني حتى تعمل الحسابات والغرف والدردشة المباشرة على الإنترنت.</p><div className="setup-steps"><div><b>1</b><span>أنشئ مشروعًا من <a href="https://console.firebase.google.com/" target="_blank" rel="noreferrer">Firebase Console</a>.</span></div><div><b>2</b><span>فعّل تسجيل الانضمام المجهول Anonymous وأنشئ قاعدة Firestore.</span></div><div><b>3</b><span>انسخ مفاتيح تطبيق الويب إلى ملف <code>.env.local</code> ثم انشر الموقع.</span></div></div><p className="small-note">ستجد الخطوات كاملة، مع قواعد حماية قاعدة البيانات، في ملف README داخل المشروع.</p></div></div>;
 }
 function LoadingScreen() { return <div className="center-screen"><div className="brand-mark large pulse">ل</div><h2>نجهّز لَمّة...</h2><p className="muted">نتصل بحسابك الآن</p></div>; }
 function ErrorScreen({ message }) { return <div className="center-screen"><div className="error-icon">!</div><h2>حدثت مشكلة في الاتصال</h2><p className="muted">{message}</p><button className="primary-btn" onClick={() => window.location.reload()}>إعادة المحاولة</button></div>; }
@@ -308,11 +309,11 @@ function ErrorScreen({ message }) { return <div className="center-screen"><div c
 function ProfileSetup({ onSubmit }) {
   const [name, setName] = useState(''), [username, setUsername] = useState(''), [busy, setBusy] = useState(false), [error, setError] = useState('');
   const submit = async (e) => { e.preventDefault(); setBusy(true); setError(''); try { await onSubmit(name, username); } catch (x) { setError(x.message || 'تعذّر إنشاء الملف الشخصي.'); } finally { setBusy(false); } };
-  return <div className="setup-page"><form className="profile-card" onSubmit={submit}><div className="brand-mark large">ل</div><p className="eyebrow">خطوة واحدة ونبدأ</p><h1>أنشئ اسمك في لَمّة</h1><p className="muted">أصدقاؤك سيجدونك عن طريق اسم المستخدم الذي تختاره.</p><label>الاسم الظاهر<input value={name} onChange={(e) => setName(e.target.value)} placeholder="مثال: علي" maxLength={20} required /></label><label>اسم المستخدم<input dir="ltr" value={username} onChange={(e) => setUsername(cleanUsername(e.target.value))} placeholder="ali_2026" maxLength={16} required /></label><p className="hint">3–16 حرفًا إنجليزيًا أو رقمًا أو شرطة سفلية (_)؛ بدون مسافات.</p>{error && <p className="error-text">{error}</p>}<button className="primary-btn full" disabled={busy}>{busy ? 'جارٍ الحفظ...' : 'ابدأ اللعب'}</button><p className="privacy-note">لا تكتب اسمك الكامل أو رقم هاتفك أو عنوانك. الحساب محفوظ على هذا المتصفح.</p></form></div>;
+  return <div className="setup-page"><form className="profile-card" onSubmit={submit}><div className="brand-mark large">ل</div><p className="eyebrow">خطوة واحدة للبدء</p><h1>أنشئ ملفك الشخصي في لَمّة</h1><p className="muted">يمكن لأصدقائك العثور عليك باستخدام اسم المستخدم الذي تختاره.</p><label>الاسم الظاهر<input value={name} onChange={(e) => setName(e.target.value)} placeholder="مثال: علي" maxLength={20} required /></label><label>اسم المستخدم<input dir="ltr" value={username} onChange={(e) => setUsername(cleanUsername(e.target.value))} placeholder="ali_2026" maxLength={16} required /></label><p className="hint">3–16 حرفًا إنجليزيًا أو رقمًا أو شرطة سفلية (_)؛ بدون مسافات.</p>{error && <p className="error-text">{error}</p>}<button className="primary-btn full" disabled={busy}>{busy ? 'جارٍ الحفظ...' : 'ابدأ'}</button><p className="privacy-note">لا تكتب اسمك الكامل أو رقم هاتفك أو عنوانك. الحساب محفوظ على هذا المتصفح.</p></form></div>;
 }
 
 
-/* ستوريات الأصدقاء: تختفي من العرض بعد 48 ساعة */
+/* حالات الأصدقاء: تختفي من العرض بعد 48 ساعة */
 function StoryBar({ uid, profile, friends, notify }) {
   const [stories, setStories] = useState([]);
   const [viewer, setViewer] = useState(null);
@@ -361,7 +362,7 @@ function StoryBar({ uid, profile, friends, notify }) {
     event.preventDefault();
     if (!selectedFile || uploading) return;
     if (!uploadReady) {
-      notify('رفع الستوري لم يكتمل إعداده بعد. نحتاج اسم Cloudinary وUpload Preset.');
+      notify('رفع الحالة لم يكتمل إعداده بعد. نحتاج اسم Cloudinary وUpload Preset.');
       return;
     }
     const isImage = selectedFile.type.startsWith('image/');
@@ -400,7 +401,7 @@ function StoryBar({ uid, profile, friends, notify }) {
       if (!response.ok || !result?.secure_url || !result?.public_id) {
         throw new Error(result?.error?.message || `فشل رفع الملف (HTTP ${response.status}). تحقق من إعدادات Cloudinary Upload Preset.`);
       }
-      uploadStep = 'حفظ بيانات الستوري في قاعدة البيانات';
+      uploadStep = 'حفظ بيانات الحالة في قاعدة البيانات';
       const createdAt = serverTimestamp();
       const expiresAt = Timestamp.fromMillis(Date.now() + 48 * 60 * 60 * 1000);
       await addDoc(collection(db, 'stories'), {
@@ -416,7 +417,7 @@ function StoryBar({ uid, profile, friends, notify }) {
       });
       setSelectedFile(null);
       setShowComposer(false);
-      notify('تم نشر الستوري لمدة 48 ساعة.');
+      notify('تم نشر الحالة لمدة 48 ساعة.');
     } catch (e) {
       const rawMessage = String(e?.message || '');
       const lowerMessage = rawMessage.toLowerCase();
@@ -430,11 +431,11 @@ function StoryBar({ uid, profile, friends, notify }) {
       } else if (lowerMessage.includes('failed to fetch') || lowerMessage.includes('networkerror') || lowerMessage.includes('load failed')) {
         friendlyMessage = 'تعذّر الاتصال بخدمة رفع الملفات. تحقق من الإنترنت ثم جرّب مرة أخرى.';
       } else if (lowerMessage.includes('permission-denied') || lowerMessage.includes('missing or insufficient permissions')) {
-        friendlyMessage = 'تم رفع الملف، لكن Firebase رفض حفظ بيانات الستوري بسبب صلاحيات قاعدة البيانات.';
+        friendlyMessage = 'تم رفع الملف، لكن Firebase رفض حفظ بيانات الحالة بسبب صلاحيات قاعدة البيانات.';
       } else if (lowerMessage.includes('api key') || lowerMessage.includes('cloud name') || lowerMessage.includes('cloudinary')) {
         friendlyMessage = 'حدث خطأ في إعدادات Cloudinary. تأكد من اسم مساحة التخزين واسم Upload Preset.';
       }
-      notify('لم يتم نشر الستوري أثناء ' + uploadStep + ': ' + friendlyMessage);
+      notify('لم يتم نشر الحالة أثناء ' + uploadStep + ': ' + friendlyMessage);
     } finally {
       setUploading(false);
     }
@@ -445,47 +446,47 @@ function StoryBar({ uid, profile, friends, notify }) {
     try {
       await deleteDoc(doc(db, 'stories', story.id));
       setViewer(null);
-      notify('تم حذف الستوري.');
-    } catch (e) { notify('تعذّر حذف الستوري: ' + (e.code || e.message)); }
+      notify('تم حذف الحالة.');
+    } catch (e) { notify('تعذّر حذف الحالة: ' + (e.code || e.message)); }
   };
 
   const openOwner = (owner) => setViewer({ ownerUid: owner.ownerUid, items: owner.items, index: 0 });
   const activeStory = viewer?.items?.[viewer.index];
 
   return <>
-    <section id="home-stories" className="story-strip" aria-label="ستوريات الأصدقاء">
-      <div className="story-strip-head"><div className="story-title-wrap"><div><p className="eyebrow">لحظات الأصدقاء</p><h2>الستوري</h2></div></div><span className="story-48h">تختفي بعد 48 ساعة</span></div>
+    <section id="home-stories" className="story-strip" aria-label="حالات الأصدقاء">
+      <div className="story-strip-head"><div className="story-title-wrap"><div><p className="eyebrow">لحظات الأصدقاء</p><h2>الحالة</h2></div></div><span className="story-48h">تختفي بعد 48 ساعة</span></div>
       <div className="story-list">
         <button type="button" className="story-add" onClick={() => setShowComposer(true)}>
-          <span className="story-ring own"><span>＋</span></span><b>أضف ستوري</b>
+          <span className="story-ring own"><span>＋</span></span><b>إضافة حالة</b>
         </button>
         {grouped.map((owner) => <button type="button" className="story-person" key={owner.ownerUid} onClick={() => openOwner(owner)}>
           <span className="story-ring"><span>{(owner.displayName || '؟').slice(0, 1)}</span></span>
-          <b>{owner.ownerUid === uid ? 'قصتي' : owner.displayName}</b>
+          <b>{owner.ownerUid === uid ? 'حالتي' : owner.displayName}</b>
         </button>)}
-        {grouped.length === 0 && <span className="story-empty">ستوريات أصحابك هتظهر هنا.</span>}
+        {grouped.length === 0 && <span className="story-empty">ستوريات أصدقاؤك هتظهر هنا.</span>}
       </div>
     </section>
 
-    {showComposer && <div className="story-overlay" role="dialog" aria-modal="true" aria-label="إضافة ستوري" onClick={(e) => { if (e.target === e.currentTarget && !uploading) setShowComposer(false); }}>
+    {showComposer && <div className="story-overlay" role="dialog" aria-modal="true" aria-label="إضافة حالة" onClick={(e) => { if (e.target === e.currentTarget && !uploading) setShowComposer(false); }}>
       <form className="story-composer" onSubmit={uploadStory}>
-        <div className="story-modal-head"><h2>إضافة ستوري</h2><button type="button" className="tiny-ghost" onClick={() => setShowComposer(false)} disabled={uploading}>✕</button></div>
-        <p>اختار صورة أو فيديو لمشاركته مع أصدقائك لمدة 48 ساعة.</p>
-        <label className="story-file-label">اختيار صورة أو فيديو<input type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime" onChange={(e) => setSelectedFile(e.target.files?.[0] || null)} /></label>
+        <div className="story-modal-head"><h2>إضافة حالة</h2><button type="button" className="tiny-ghost" onClick={() => setShowComposer(false)} disabled={uploading}>✕</button></div>
+        <p>اختر صورة أو مقطع فيديو لمشاركته مع أصدقائك لمدة 48 ساعة.</p>
+        <label className="story-file-label">اختيار صورة أو مقطع فيديو<input type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime" onChange={(e) => setSelectedFile(e.target.files?.[0] || null)} /></label>
         {selectedFile && <p className="story-file-name">{selectedFile.name} · {(selectedFile.size / (1024 * 1024)).toFixed(1)} MB</p>}
         {!uploadReady && <p className="story-setup-note">ميزة الرفع جاهزة برمجيًا، لكن يلزم إعداد Cloudinary Upload Preset قبل تفعيل النشر.</p>}
-        <button className="primary-btn full" type="submit" disabled={!selectedFile || uploading || !uploadReady}>{uploading ? 'جارٍ الرفع...' : 'نشر الستوري'}</button>
-        <p className="story-privacy-note">الستوريات تظهر لأصدقائك داخل لَمّة. رابط الوسائط نفسه قد يكون قابلًا للمشاهدة لمن يمتلكه.</p>
+        <button className="primary-btn full" type="submit" disabled={!selectedFile || uploading || !uploadReady}>{uploading ? 'جارٍ الرفع...' : 'نشر الحالة'}</button>
+        <p className="story-privacy-note">الحالةات تظهر لأصدقائك داخل لَمّة. رابط الوسائط نفسه قد يكون قابلًا للمشاهدة لمن يمتلكه.</p>
       </form>
     </div>}
 
-    {viewer && activeStory && <div className="story-overlay" role="dialog" aria-modal="true" aria-label="مشاهدة الستوري" onClick={(e) => { if (e.target === e.currentTarget) setViewer(null); }}>
+    {viewer && activeStory && <div className="story-overlay" role="dialog" aria-modal="true" aria-label="مشاهدة الحالة" onClick={(e) => { if (e.target === e.currentTarget) setViewer(null); }}>
       <section className="story-viewer">
         <div className="story-viewer-top"><span>{activeStory.displayName || 'صديق'} · {timeLabel(activeStory.createdAt)}</span><button type="button" onClick={() => setViewer(null)}>✕</button></div>
         <div className="story-media">{activeStory.mediaType === 'video' ? <video src={activeStory.mediaUrl} controls playsInline autoPlay /> : <img src={activeStory.mediaUrl} alt="ستوري صديق" />}</div>
         <div className="story-viewer-bottom">
           <button type="button" className="tiny-ghost" disabled={viewer.index <= 0} onClick={() => setViewer((v) => ({ ...v, index: v.index - 1 }))}>السابق</button>
-          {activeStory.ownerUid === uid && <button type="button" className="story-delete" onClick={() => deleteStory(activeStory)}>حذف الستوري</button>}
+          {activeStory.ownerUid === uid && <button type="button" className="story-delete" onClick={() => deleteStory(activeStory)}>حذف الحالة</button>}
           <button type="button" className="tiny-primary" disabled={viewer.index >= viewer.items.length - 1} onClick={() => setViewer((v) => ({ ...v, index: v.index + 1 }))}>التالي</button>
         </div>
       </section>
@@ -541,7 +542,7 @@ function HomeView({ uid, profile, notify, onProfileUpdate, onCreate, onJoin, the
       const common = { requestId: r.id, createdAt: serverTimestamp() };
       await setDoc(doc(db, 'friendships', r.fromUid, 'friends', r.toUid), { ...common, ownerUid: r.fromUid, friendUid: r.toUid });
       await setDoc(doc(db, 'friendships', r.toUid, 'friends', r.fromUid), { ...common, ownerUid: r.toUid, friendUid: r.fromUid });
-      notify('أصبحتما صديقين ويمكنكما المحادثة والاتصال.');
+      notify('أصبحتما صديقين ويمكنكما المراسلة والاتصال.');
     } catch (x) { notify('تعذّر قبول الطلب: ' + (x.code || x.message)); }
   };
   const rejectRequest = async (r) => { try { await deleteDoc(doc(db, 'friendRequests', r.id)); notify('تم حذف الطلب.'); } catch (x) { notify('تعذّر حذف الطلب: ' + (x.code || x.message)); } };
@@ -561,27 +562,27 @@ function HomeView({ uid, profile, notify, onProfileUpdate, onCreate, onJoin, the
   const startCall = (friend, type) => window.dispatchEvent(new CustomEvent('lamma-start-call', { detail: { friend, type } }));
   const pageTitle = ({home:'الرئيسية',rooms:'الغرف',friends:'الأصدقاء',messages:'الرسائل',calls:'المكالمات',settings:'الإعدادات'})[section];
   return <main className="home-layout">
-    <div className="section-page-heading"><p className="eyebrow">لَمّة · مع أصحابك</p><h1>{pageTitle}</h1></div>
+    <div className="section-page-heading"><p className="eyebrow">لَمّة · مع أصدقاؤك</p><h1>{pageTitle}</h1></div>
     {section === 'home' && <><StoryBar uid={uid} profile={profile} friends={friends} notify={notify} />
-      <section className="panel home-welcome"><h2>أهلًا بك في لَمّة، {profile.displayName}</h2><p className="muted">مكانكم للعب والتواصل مع الأصدقاء.</p><button className="primary-btn" onClick={() => setSection('rooms')}>ابدأ من الغرف ←</button></section>
+      <section className="panel home-welcome"><h2>مرحبًا بك في لَمّة، {profile.displayName}</h2><p className="muted">مساحتك للعب والتواصل مع الأصدقاء.</p><button className="primary-btn" onClick={() => setSection('rooms')}>ابدأ من الغرف ←</button></section>
       <div className="creator-top-wrap"><CreatorCredit /></div>
       <div className="safety-strip"><span>🛡️</span><p>الغرف بالدعوة فقط. لا تشارك بياناتك الشخصية، واستخدم الدردشة مع الأشخاص الذين تعرفهم.</p></div>
     </>}
-    {section === 'rooms' && <section id="home-rooms" className="hero-card"><div className="hero-copy"><p className="eyebrow">وقت اللمة بدأ</p><h2>اجمع أصحابك،<br /><span>والتحدي علينا!</span></h2><p className="hero-sub">غرف خاصة، رسم وتخمين، اكتشف من الجاسوس، ودردشة مباشرة مع أصحابك.</p><div className="hero-actions"><button className="primary-btn" onClick={create} disabled={busy}>{busy ? 'جارٍ إنشاء الغرفة...' : '＋ أنشئ غرفة'}</button><form className="join-form" onSubmit={join}><input value={joinCode} onChange={(e) => setJoinCode(e.target.value.toUpperCase())} placeholder="كود الغرفة" maxLength={6} dir="ltr" /><button className="secondary-btn" disabled={busy || joinCode.length !== 6}>دخول</button></form></div>{error && <p className="error-text">{error}</p>}</div><div className="hero-art" aria-hidden="true"><div className="orbit orbit-one" /><div className="orbit orbit-two" /><div className="floating-card card-a">⚡ أسرع إجابة</div><div className="floating-card card-b">🏆 نقاط ومنافسة</div><div className="game-token">ل</div><span className="spark spark-a">✦</span><span className="spark spark-b">✧</span></div></section>}
-    {section === 'friends' && <section id="home-friends" className="panel friends-panel"><div className="panel-heading"><div><p className="eyebrow">العبوا سوا</p><h2>الأصدقاء <span className="count-pill">{friends.length}</span></h2></div><span className="panel-icon">♧</span></div>
+    {section === 'rooms' && <section id="home-rooms" className="hero-card"><div className="hero-copy"><p className="eyebrow">حان وقت لَمّة الأصدقاء</p><h2>اجمع أصدقاءك،<br /><span>ودع التحدي يبدأ!</span></h2><p className="hero-sub">غرف خاصة، وألعاب الرسم والتخمين، واكتشاف الجاسوس، ومحادثات مباشرة مع أصدقائك.</p><div className="hero-actions"><button className="primary-btn" onClick={create} disabled={busy}>{busy ? 'جارٍ إنشاء الغرفة...' : '＋ أنشئ غرفة'}</button><form className="join-form" onSubmit={join}><input value={joinCode} onChange={(e) => setJoinCode(e.target.value.toUpperCase())} placeholder="رمز الغرفة" maxLength={6} dir="ltr" /><button className="secondary-btn" disabled={busy || joinCode.length !== 6}>انضمام</button></form></div>{error && <p className="error-text">{error}</p>}</div><div className="hero-art" aria-hidden="true"><div className="orbit orbit-one" /><div className="orbit orbit-two" /><div className="floating-card card-a">⚡ أسرع إجابة</div><div className="floating-card card-b">🏆 نقاط ومنافسة</div><div className="game-token">ل</div><span className="spark spark-a">✦</span><span className="spark spark-b">✧</span></div></section>}
+    {section === 'friends' && <section id="home-friends" className="panel friends-panel"><div className="panel-heading"><div><p className="eyebrow">العبوا معًا</p><h2>الأصدقاء <span className="count-pill">{friends.length}</span></h2></div><span className="panel-icon">♧</span></div>
       <form className="search-form" onSubmit={findFriend}><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="ابحث باسم المستخدم" dir="ltr" /><button className="icon-btn" disabled={searching} aria-label="بحث">⌕</button></form>
       {searchResult?.error && <p className="inline-message">{searchResult.error}</p>}
-      {searchResult?.user && <div className="search-result"><Avatar name={searchResult.user.displayName} photoUrl={searchResult.user.profilePhotoUrl} /><div className="friend-details"><b>{searchResult.user.displayName}</b><span dir="ltr">@{searchResult.user.username}</span></div>{searchResult.connected ? <span className="status-chip">صديق</span> : searchResult.incoming?.status === 'pending' ? <span className="status-chip">أرسل لك طلبًا</span> : searchResult.outgoing?.status === 'pending' ? <span className="status-chip">تم الإرسال</span> : <button className="tiny-primary" onClick={sendRequest} disabled={sendingRequest}>＋ إضافة</button>}</div>}
+      {searchResult?.user && <div className="search-result"><Avatar name={searchResult.user.displayName} photoUrl={searchResult.user.profilePhotoUrl} /><div className="friend-details"><b>{searchResult.user.displayName}</b><span dir="ltr">@{searchResult.user.username}</span></div>{searchResult.connected ? <span className="status-chip">صديق</span> : searchResult.incoming?.status === 'pending' ? <span className="status-chip">أرسل إليك طلبًا</span> : searchResult.outgoing?.status === 'pending' ? <span className="status-chip">تم الإرسال</span> : <button className="tiny-primary" onClick={sendRequest} disabled={sendingRequest}>＋ إضافة</button>}</div>}
       <div className="subheading"><span>طلبات الصداقة</span>{pendingInbox.length > 0 && <b>{pendingInbox.length}</b>}</div>
       {pendingInbox.length === 0 ? <p className="empty-small">لا توجد طلبات جديدة.</p> : pendingInbox.map((r) => <div className="request-row" key={r.id}><div className="avatar mini">{r.fromUsername?.slice(0, 1)?.toUpperCase() || '؟'}</div><div className="friend-details"><b>@{r.fromUsername}</b><span>طلب إضافتك</span></div><button className="tiny-primary" onClick={() => acceptRequest(r)}>قبول</button><button className="tiny-ghost" onClick={() => rejectRequest(r)}>×</button></div>)}
       <div className="subheading"><span>قائمة أصدقائك</span><span className="live-legend"><i /> متصل الآن</span></div>
-      {friends.length === 0 ? <div className="empty-state"><span>👋</span><p>أضف أصدقاءك باسم المستخدم حتى تتمكنوا من اللعب معًا.</p></div> : friends.map((f) => { const online = f.onlineUntil?.toMillis?.() > Date.now(); return <div className="friend-row" key={f.uid}><Avatar name={f.displayName} online={online} photoUrl={f.profilePhotoUrl} /><div className="friend-details"><b>{f.displayName}</b><span dir="ltr">@{f.username}</span></div><span className={`friend-status ${online ? 'is-online' : ''}`}>{online ? 'متصل' : 'غير متصل'}</span><button className="tiny-primary" onClick={() => setActiveChat(f)}>💬 محادثة</button><button className="tiny-ghost" title="حذف الصديق" onClick={() => removeFriend(f.uid)}>⋯</button></div>; })}
+      {friends.length === 0 ? <div className="empty-state"><span>👋</span><p>أضف أصدقاءك باستخدام اسم المستخدم لتتمكنوا من اللعب معًا.</p></div> : friends.map((f) => { const online = f.onlineUntil?.toMillis?.() > Date.now(); return <div className="friend-row" key={f.uid}><Avatar name={f.displayName} online={online} photoUrl={f.profilePhotoUrl} /><div className="friend-details"><b>{f.displayName}</b><span dir="ltr">@{f.username}</span></div><span className={`friend-status ${online ? 'is-online' : ''}`}>{online ? 'متصل' : 'غير متصل'}</span><button className="tiny-primary" onClick={() => setActiveChat(f)}>💬 مراسلة</button><button className="tiny-ghost" title="حذف الصديق" onClick={() => removeFriend(f.uid)}>⋯</button></div>; })}
       {pendingOut.length > 0 && <p className="pending-note">لديك {pendingOut.length} طلب صداقة قيد الانتظار.</p>}
     </section>}
     {section === 'messages' && <section className="messages-screen" aria-label="الرسائل والمحادثات">
       <header className="messages-topbar">
         <div className="messages-top-actions">
-          <button type="button" aria-label="المزيد" onClick={() => notify('إعدادات الرسائل قريبًا')}>⋮</button>
+          <button type="button" aria-label="المزيد" onClick={() => notify('إعدادات خيارات الرسائل غير متاحة حاليًا')}>⋮</button>
           <button type="button" aria-label="بحث عن صديق" onClick={() => setSection('friends')}>⌕</button>
           <button type="button" aria-label="الحالة" onClick={() => setSection('home')}>◎</button>
         </div>
@@ -600,10 +601,10 @@ function HomeView({ uid, profile, notify, onProfileUpdate, onCreate, onJoin, the
           <span className="messages-contact-date">اليوم</span>
         </button>)}
       </div>
-      <button type="button" className="messages-compose" aria-label="بدء محادثة جديدة" onClick={() => setSection('friends')}>▤</button>
+      <button type="button" className="messages-compose" aria-label="بدء مراسلة جديدة" onClick={() => setSection('friends')}>▤</button>
     </section>}
     {section === 'settings' && <SettingsView profile={profile} uid={uid} notify={notify} onProfileUpdate={onProfileUpdate} theme={theme} onThemeChange={onThemeChange} />}
-    {section === 'calls' && <section className="panel friends-panel"><div className="panel-heading"><div><p className="eyebrow">اتصال بالأصدقاء</p><h2>المكالمات</h2></div><span className="panel-icon">☎</span></div>{friends.length===0?<p className="empty-small">أضف أصدقاء لتتمكن من الاتصال بهم.</p>:friends.map(f=><div className="friend-row" key={f.uid}><Avatar name={f.displayName} online={f.onlineUntil?.toMillis?.()>Date.now()}/><div className="friend-details"><b>{f.displayName}</b><span>{f.onlineUntil?.toMillis?.()>Date.now()?'متصل الآن':'غير متصل'}</span></div><button className="tiny-primary" onClick={()=>startCall(f,'audio')}>☎ صوتي</button><button className="tiny-ghost" onClick={()=>startCall(f,'video')}>فيديو</button></div>)}</section>}
+    {section === 'calls' && <section className="panel friends-panel"><div className="panel-heading"><div><p className="eyebrow">اتصال بالأصدقاء</p><h2>المكالمات</h2></div><span className="panel-icon">☎</span></div>{friends.length===0?<p className="empty-small">أضف أصدقاء لتتمكن من إجراء المكالمات.</p>:friends.map(f=><div className="friend-row" key={f.uid}><Avatar name={f.displayName} online={f.onlineUntil?.toMillis?.()>Date.now()}/><div className="friend-details"><b>{f.displayName}</b><span>{f.onlineUntil?.toMillis?.()>Date.now()?'متصل الآن':'غير متصل'}</span></div><button className="tiny-primary" onClick={()=>startCall(f,'audio')}>☎ مكالمة صوتية</button><button className="tiny-ghost" onClick={()=>startCall(f,'video')}>فيديو</button></div>)}</section>}
     <HomeDock active={section} onChange={setSection} />
     {activeChat && <PrivateChat uid={uid} profile={profile} friend={activeChat} notify={notify} onClose={() => setActiveChat(null)} />}
   </main>;
@@ -708,10 +709,10 @@ function SettingsView({ profile, uid, notify, onProfileUpdate, theme, onThemeCha
     </div>
     <div className="settings-bio-block">
       <div className="settings-bio-copy">
-        <span>النبذة الشخصية</span>
+        <span>نبذة شخصية</span>
         {editingBio
-          ? <input className="settings-bio-input" value={bio} maxLength={80} onChange={e => setBio(e.target.value)} placeholder="اكتب نبذة قصيرة عنك" />
-          : <p>{bio || 'أضف نبذة قصيرة عنك'}</p>}
+          ? <input className="settings-bio-input" value={bio} maxLength={80} onChange={e => setBio(e.target.value)} placeholder="اكتب نبذة قصيرة عن نفسك" />
+          : <p>{bio || 'أضف نبذة قصيرة عن نفسك'}</p>}
       </div>
       <button className="settings-bio-edit" type="button" onClick={editingBio ? saveBio : () => setEditingBio(true)}>
         {editingBio ? 'حفظ' : 'تعديل'} <span>✎</span>
@@ -732,10 +733,10 @@ function SettingsView({ profile, uid, notify, onProfileUpdate, theme, onThemeCha
     <details className="settings-group settings-accordion" open>
       <summary className="settings-group-head"><span className="settings-head-title"><span className="settings-head-icon">◐</span>المظهر</span><i>APPEARANCE</i></summary>
       <div className="settings-group-content">
-        <div className="settings-theme-copy"><b>الوضع الليلي والعادي</b><small>اختر شكل لَمّة واحفظ تفضيلك على هذا الجهاز.</small></div>
+        <div className="settings-theme-copy"><b>الوضع الداكن والفاتح</b><small>اختر شكل لَمّة واحفظ تفضيلك على هذا الجهاز.</small></div>
         <div className="theme-choice" role="group" aria-label="اختيار المظهر">
-          <button type="button" className={theme === 'light' ? 'selected' : ''} aria-pressed={theme === 'light'} onClick={() => onThemeChange?.('light')}>عادي　☼</button>
-          <button type="button" className={theme === 'dark' ? 'selected' : ''} aria-pressed={theme === 'dark'} onClick={() => onThemeChange?.('dark')}>ليلي　☾</button>
+          <button type="button" className={theme === 'light' ? 'selected' : ''} aria-pressed={theme === 'light'} onClick={() => onThemeChange?.('light')}>فاتح　☼</button>
+          <button type="button" className={theme === 'dark' ? 'selected' : ''} aria-pressed={theme === 'dark'} onClick={() => onThemeChange?.('dark')}>داكن　☾</button>
         </div>
       </div>
     </details>
@@ -754,10 +755,10 @@ function SettingsView({ profile, uid, notify, onProfileUpdate, theme, onThemeCha
       </div>
     </details>
 
-    <div className="settings-about"><span className="settings-about-mark">ل</span><div><b>لَمّة</b><small>مساحة تجمع الأصدقاء</small></div><span className="settings-about-version">LAMMA</span></div>
+    <div className="settings-about"><span className="settings-about-mark">ل</span><div><b>لَمّة</b><small>مساحة للتواصل مع الأصدقاء</small></div><span className="settings-about-version">LAMMA</span></div>
   </section>;
 }
-/* مشغل المقاطع الصوتية بتصميم قريب من واتساب */
+/* مشغل المقاطع المكالمة صوتيةة بتصميم قريب من واتساب */
 function VoiceMessagePlayer({ message }) {
   const audioRef = useRef(null);
   const [playing, setPlaying] = useState(false);
@@ -788,18 +789,18 @@ function VoiceMessagePlayer({ message }) {
       onTimeUpdate={(event) => setCurrent(event.currentTarget.currentTime)}
       onEnded={() => { setPlaying(false); setCurrent(0); if (audioRef.current) audioRef.current.currentTime = 0; }}
       onPause={() => setPlaying(false)} onPlay={() => setPlaying(true)} />
-    <button type="button" className="private-audio-play" onClick={toggle} aria-label={playing ? 'إيقاف المقطع الصوتي مؤقتًا' : 'تشغيل المقطع الصوتي'}>
+    <button type="button" className="private-audio-play" onClick={toggle} aria-label={playing ? 'إيقاف المقطع المكالمة صوتية مؤقتًا' : 'تشغيل المقطع المكالمة صوتية'}>
       {playing ? 'Ⅱ' : '▶'}
     </button>
     <div className="private-audio-track">
       <div className="private-audio-wave" aria-hidden="true">{Array.from({length:36},(_,i)=><i key={i} style={{height:(8+((i*19+13)%27))+'px',opacity:(i/36*100)<=progress?1:.55}} />)}</div>
-      <input className="private-audio-seek" type="range" min="0" max={duration || 1} step="0.1" value={Math.min(current,duration || 1)} onChange={seek} aria-label="موضع المقطع الصوتي" />
-      <div className="private-audio-meta"><span>{format(playing ? current : duration)}</span><span>🎙 مقطع صوتي</span></div>
+      <input className="private-audio-seek" type="range" min="0" max={duration || 1} step="0.1" value={Math.min(current,duration || 1)} onChange={seek} aria-label="موضع المقطع المكالمة صوتية" />
+      <div className="private-audio-meta"><span>{format(playing ? current : duration)}</span><span>🎙 مقطع مكالمة صوتية</span></div>
     </div>
   </div>;
 }
 
-/* نافذة المحادثة الخاصة مع أزرار الاتصال */
+/* نافذة المراسلة الخاصة مع أزرار الاتصال */
 function PrivateChat({ uid, profile, friend, notify, onClose }) {
   const [messages, setMessages] = useState([]), [messageText, setMessageText] = useState(''), [sending, setSending] = useState(false);
   const [recording, setRecording] = useState(false), [audioSending, setAudioSending] = useState(false);
@@ -809,7 +810,7 @@ function PrivateChat({ uid, profile, friend, notify, onClose }) {
   const conversationId = [uid, friend.uid].sort().join('__');
   useEffect(() => {
     const q = query(collection(db, 'conversations', conversationId, 'messages'), orderBy('createdAt', 'desc'), limit(100));
-    return onSnapshot(q, (s) => setMessages(s.docs.map((d) => ({ id: d.id, ...d.data() })).reverse()), (e) => notifyRef.current('تعذّر تحميل المحادثة. تحقق من قواعد Firestore.'));
+    return onSnapshot(q, (s) => setMessages(s.docs.map((d) => ({ id: d.id, ...d.data() })).reverse()), (e) => notifyRef.current('تعذّر تحميل المراسلة. تحقق من قواعد Firestore.'));
   }, [conversationId]);
   const send = async (e) => {
     e.preventDefault(); const text = messageText.trim(); if (!text || text.length > 1000 || sending) return; setSending(true);
@@ -846,7 +847,7 @@ function PrivateChat({ uid, profile, friend, notify, onClose }) {
         const cloudName = import.meta.env.VITE_CLOUDINARY_CLOUD_NAME || '';
         const uploadPreset = import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET || '';
         if (!cloudName || !uploadPreset) {
-          notify('رفع المقاطع الصوتية غير مهيأ. تحقق من إعدادات Cloudinary.');
+          notify('رفع المقاطع المكالمة صوتيةة غير مهيأ. تحقق من إعدادات Cloudinary.');
           setRecording(false);
           return;
         }
@@ -858,18 +859,18 @@ function PrivateChat({ uid, profile, friend, notify, onClose }) {
           body.append('upload_preset', uploadPreset);
           const response = await fetch('https://api.cloudinary.com/v1_1/' + encodeURIComponent(cloudName) + '/video/upload', { method: 'POST', body });
           const result = await response.json().catch(() => ({}));
-          if (!response.ok || !result.secure_url) throw new Error(result?.error?.message || 'فشل رفع المقطع الصوتي.');
+          if (!response.ok || !result.secure_url) throw new Error(result?.error?.message || 'فشل رفع المقطع المكالمة صوتية.');
           await setDoc(doc(db, 'conversations', conversationId), {
             participants: [uid, friend.uid].sort(), updatedAt: serverTimestamp(),
-            lastMessage: '🎤 مقطع صوتي', lastSenderUid: uid,
+            lastMessage: '🎤 مقطع مكالمة صوتية', lastSenderUid: uid,
           }, { merge: true });
           await addDoc(collection(db, 'conversations', conversationId, 'messages'), {
             fromUid: uid, toUid: friend.uid, type: 'audio', audioUrl: result.secure_url,
             audioDuration: duration, text: '', createdAt: serverTimestamp(),
           });
-          sendLammaPush(friend.uid, 'رسالة صوتية من ' + profile.displayName, '🎤 مقطع صوتي', 'message');
+          sendLammaPush(friend.uid, 'رسالة مكالمة صوتيةة من ' + profile.displayName, '🎤 مقطع مكالمة صوتية', 'message');
         } catch (error) {
-          notify('تعذّر إرسال المقطع الصوتي: ' + (error.message || 'حاول مرة أخرى.'));
+          notify('تعذّر إرسال المقطع المكالمة صوتية: ' + (error.message || 'حاول مرة أخرى.'));
         } finally {
           setAudioSending(false);
           setRecording(false);
@@ -880,7 +881,7 @@ function PrivateChat({ uid, profile, friend, notify, onClose }) {
       setRecording(true);
       window.setTimeout(() => { if (recorder.state === 'recording') recorder.stop(); }, 120000);
     } catch (error) {
-      notify(error.name === 'NotAllowedError' ? 'اسمح للموقع باستخدام الميكروفون لإرسال مقطع صوتي.' : 'تعذّر تشغيل الميكروفون: ' + (error.message || ''));
+      notify(error.name === 'NotAllowedError' ? 'اسمح للموقع باستخدام الميكروفون لإرسال مقطع مكالمة صوتية.' : 'تعذّر تشغيل الميكروفون: ' + (error.message || ''));
     }
   };
   const stopVoiceRecording = () => {
@@ -890,19 +891,19 @@ function PrivateChat({ uid, profile, friend, notify, onClose }) {
     if (recorderRef.current?.state === 'recording') recorderRef.current.stop();
   }, []);
   const startCall = (type) => window.dispatchEvent(new CustomEvent('lamma-start-call', { detail: { friend, type } }));
-  return <div className="private-chat-overlay" role="dialog" aria-modal="true" aria-label={`محادثة مع ${friend.displayName}`}>
+  return <div className="private-chat-overlay" role="dialog" aria-modal="true" aria-label={`مراسلة مع ${friend.displayName}`}>
     <section className="private-chat-screen" dir="rtl">
       <header className="private-chat-header">
         <button type="button" className="private-chat-back" onClick={onClose} aria-label="العودة إلى الرسائل">‹</button>
         <Avatar name={friend.displayName} online={friend.onlineUntil?.toMillis?.() > Date.now()} photoUrl={friend.profilePhotoUrl} />
         <div className="private-chat-person"><b>{friend.displayName}</b><small>{friend.onlineUntil?.toMillis?.() > Date.now() ? 'متصل الآن' : `@${friend.username}`}</small></div>
         <div className="private-chat-actions">
-          <button type="button" onClick={() => startCall('audio')} aria-label="اتصال صوتي">☎</button>
+          <button type="button" onClick={() => startCall('audio')} aria-label="اتصال مكالمة صوتية">☎</button>
           <button type="button" onClick={() => startCall('video')} aria-label="اتصال فيديو">▣</button>
         </div>
       </header>
       <div className="private-chat-messages">
-        {messages.length === 0 ? <div className="private-chat-empty"><span>💬</span><p>ابدأ محادثة خاصة مع {friend.displayName}.</p></div> : messages.map((m) => {
+        {messages.length === 0 ? <div className="private-chat-empty"><span>💬</span><p>ابدأ مراسلة خاصة مع {friend.displayName}.</p></div> : messages.map((m) => {
           const mine = m.fromUid === uid;
           return <div key={m.id} className={`private-chat-bubble ${mine ? 'mine' : 'theirs'}`}>
             {m.type === 'audio' && m.audioUrl ? <VoiceMessagePlayer message={m} /> : <p>{m.text}</p>}
@@ -911,11 +912,11 @@ function PrivateChat({ uid, profile, friend, notify, onClose }) {
         })}
       </div>
       <form className="private-chat-composer" onSubmit={send}>
-        <button type="button" className={`private-chat-mic ${recording ? 'recording' : ''}`} onClick={recording ? stopVoiceRecording : startVoiceRecording} disabled={audioSending} aria-label={recording ? 'إيقاف التسجيل وإرساله' : 'تسجيل مقطع صوتي'}>{recording ? '■' : '🎙'}</button>
+        <button type="button" className={`private-chat-mic ${recording ? 'recording' : ''}`} onClick={recording ? stopVoiceRecording : startVoiceRecording} disabled={audioSending} aria-label={recording ? 'إيقاف التسجيل وإرساله' : 'تسجيل مقطع مكالمة صوتية'}>{recording ? '■' : '🎙'}</button>
         <input value={messageText} onChange={(e) => setMessageText(e.target.value)} placeholder="اكتب رسالة خاصة..." maxLength={1000} />
         <button className="private-chat-send" type="submit" disabled={!messageText.trim() || sending || recording || audioSending}>{sending ? '...' : 'إرسال'}</button>
       </form>
-      {(audioSending || recording) && <div className="private-chat-recording-note">{audioSending ? 'جارٍ إرسال المقطع الصوتي...' : 'التسجيل جارٍ — اضغط ■ لإيقافه وإرساله'}</div>}
+      {(audioSending || recording) && <div className="private-chat-recording-note">{audioSending ? 'جارٍ إرسال المقطع المكالمة صوتية...' : 'التسجيل جارٍ — اضغط ■ لإيقافه وإرساله'}</div>}
     </section>
   </div>;
 }
@@ -1020,7 +1021,7 @@ function CallManager({ uid, profile, notify }) {
         callerUid: uid, calleeUid: friend.uid, callerName: profile.displayName, calleeName: friend.displayName,
         type, status: 'ringing', offer: { type: offer.type, sdp: offer.sdp }, createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
       });
-      sendLammaPush(friend.uid, 'مكالمة واردة من ' + profile.displayName, type === 'video' ? 'مكالمة فيديو واردة' : 'مكالمة صوتية واردة', 'call', { callId: callRef.id });
+      sendLammaPush(friend.uid, 'مكالمة واردة من ' + profile.displayName, type === 'video' ? 'مكالمة فيديو واردة' : 'مكالمة مكالمة صوتيةة واردة', 'call', { callId: callRef.id });
       /* نبدأ جمع ICE بعد إنشاء سجل المكالمة حتى تُحفظ المرشحات في المسار الصحيح. */
       pc.onicecandidate = async (event) => {
         if (event.candidate) try { await addDoc(collection(db, 'calls', callRef.id, 'callerCandidates'), event.candidate.toJSON()); } catch (e) { console.error(e); }
@@ -1217,7 +1218,7 @@ function CallManager({ uid, profile, notify }) {
       </div>
       <div className="lamma-call-center">
         <div className="lamma-call-avatar-wrap"><span className="lamma-call-orbit orbit-a"/><span className="lamma-call-orbit orbit-b"/><span className="lamma-call-orbit orbit-c"/><span className="lamma-call-avatar">{(peerName || 'ص').trim().slice(0,1)}</span></div>
-        <h1>{peerName}</h1><p>{incoming.type === 'video' ? 'مكالمة فيديو واردة' : 'مكالمة صوتية واردة'}</p>
+        <h1>{peerName}</h1><p>{incoming.type === 'video' ? 'مكالمة فيديو واردة' : 'مكالمة مكالمة صوتيةة واردة'}</p>
         <span className="lamma-call-state">يتصل بك الآن...</span>
       </div>
       <div className="lamma-call-actions lamma-incoming-actions">
@@ -1228,7 +1229,7 @@ function CallManager({ uid, profile, notify }) {
     {active && <div className="lamma-call-screen" dir="rtl">
       <div className="lamma-call-top">
         <div className="lamma-call-top-leading"><button type="button" className="lamma-call-back" onClick={endCall} aria-label="إنهاء والعودة"><CallGlyph name="back" /></button><span className="lamma-call-lock" aria-label="اتصال آمن"><CallGlyph name="lockPhone" /></span></div>
-        <span className="lamma-call-top-label">{active.type === 'video' ? 'مكالمة فيديو' : 'مكالمة صوتية'}</span>
+        <span className="lamma-call-top-label">{active.type === 'video' ? 'مكالمة فيديو' : 'مكالمة مكالمة صوتيةة'}</span>
       </div>
       {active.type === 'video' && <div className="lamma-call-video-stage">
         <video ref={remoteVideoRef} autoPlay playsInline className="lamma-call-remote-video"/>
@@ -1238,7 +1239,7 @@ function CallManager({ uid, profile, notify }) {
       <div className={`lamma-call-center ${active.type === 'video' ? 'video-call-center' : ''}`}>
         {active.type === 'audio' && <div className="lamma-call-avatar-wrap"><span className="lamma-call-orbit orbit-a"/><span className="lamma-call-orbit orbit-b"/><span className="lamma-call-orbit orbit-c"/><span className="lamma-call-avatar">{(peerName || 'ص').trim().slice(0,1)}</span></div>}
         <h1>{peerName}</h1>
-        <p>{callStatus || (active.type === 'video' ? 'مكالمة فيديو' : 'مكالمة صوتية')}</p>
+        <p>{callStatus || (active.type === 'video' ? 'مكالمة فيديو' : 'مكالمة مكالمة صوتيةة')}</p>
       </div>
       <audio ref={audioRef} autoPlay />
       <div className={`lamma-call-actions ${active.type === 'video' ? 'video-call-actions' : ''}`}>
@@ -1278,7 +1279,7 @@ function RoomView({ code, uid, profile, notify, onLeave }) {
   const isHost = room?.hostUid === uid;
   const sortedPlayers = [...players].sort((a,b)=>(room?.scores?.[b.uid]||0)-(room?.scores?.[a.uid]||0));
   const myVote = votes.find(v=>v.uid===uid);
-  const copyInvite = async () => { const url=`${window.location.origin}${window.location.pathname}?room=${code}`; try { await navigator.clipboard.writeText(url); notify('تم نسخ رابط الدعوة.'); } catch { notify(`كود الغرفة: ${code}`); } };
+  const copyInvite = async () => { const url=`${window.location.origin}${window.location.pathname}?room=${code}`; try { await navigator.clipboard.writeText(url); notify('تم نسخ رابط الدعوة.'); } catch { notify(`رمز الغرفة: ${code}`); } };
   const sendMessage = async e => { e.preventDefault(); const text=chatText.trim(); if(!text||text.length>300)return; setChatText(''); try { await addDoc(collection(db,'rooms',code,'messages'),{uid,username:profile.username,displayName:profile.displayName,text,createdAt:serverTimestamp()}); } catch(x){notify(x.message||'تعذّر إرسال الرسالة.');setChatText(text);} };
   const clearSubcollection = async name => { const snap=await getDocs(collection(db,'rooms',code,name)); await Promise.all(snap.docs.map(d=>deleteDoc(d.ref))); };
   const startGame = async () => {
@@ -1334,18 +1335,18 @@ function RoomView({ code, uid, profile, notify, onLeave }) {
   if(loading)return <div className="center-screen compact"><div className="brand-mark large pulse">ل</div><h2>ندخل الغرفة...</h2></div>;
   if(roomError||!room)return <div className="center-screen compact"><div className="error-icon">!</div><h2>{roomError||'الغرفة غير متاحة'}</h2><button className="primary-btn" onClick={onLeave}>العودة للرئيسية</button></div>;
   return <main className="room-layout">
-    <div className="room-topline"><button className="back-btn" onClick={leave} disabled={actionBusy}>← مغادرة الغرفة</button><div className="room-code"><span>كود الغرفة</span><b dir="ltr">{code}</b><button onClick={copyInvite}>⧉</button></div></div>
+    <div className="room-topline"><button className="back-btn" onClick={leave} disabled={actionBusy}>← مغادرة الغرفة</button><div className="room-code"><span>رمز الغرفة</span><b dir="ltr">{code}</b><button onClick={copyInvite}>⧉</button></div></div>
     <GroupCall code={code} uid={uid} profile={profile} players={players} notify={notify} />
     <div className="room-grid"><section className="game-panel">
-      <div className="game-panel-head"><div><p className="eyebrow">غرفة خاصة · حتى 8 لاعبين</p><h1>{room.gameStatus==='lobby'?'اختاروا لعبتكم':room.gameType==='spy'?'اكتشف من الجاسوس':'الرسم والتخمين'}</h1></div><span className="game-badge">{room.gameStatus==='lobby'?'بانتظار البداية':room.gameStatus==='finished'?'النتائج النهائية':'جولة مباشرة'}</span></div>
-      {room.gameStatus==='lobby'&&<div className="lobby-content"><div className="lobby-illustration"><span>✦</span><div className="big-cup">🎮</div><span>✧</span></div><h2>كل أصحابك وصلوا؟</h2><p className="muted">المضيف يختار اللعبة ويبدأ الجولة عندما ينضم الأصدقاء.</p><div className="room-player-chips">{players.map(p=><span key={p.uid} className="player-chip"><i/>{p.displayName}{p.uid===room.hostUid?' · المضيف':''}</span>)}</div>{isHost&&<div className="game-picker"><label>اختاروا اللعبة <select value={room.selectedGame||'draw'} onChange={e=>updateDoc(doc(db,'rooms',code),{selectedGame:e.target.value})}><option value="draw">🎨 الرسم والتخمين</option><option value="spy">🕵️ اكتشف من الجاسوس</option></select></label><button className="primary-btn start-btn" onClick={startGame} disabled={actionBusy||players.length<2}>{actionBusy?'جارٍ البدء...':'ابدأ اللعبة ←'}</button></div>}{!isHost&&<p className="waiting-note"><span className="loading-dot"/> ننتظر المضيف ليبدأ اللعبة...</p>}<p className="small-note">يلزم لاعبان على الأقل، والحد الأقصى 8 لاعبين.</p></div>}
-      {room.gameStatus==='draw_running'&&<div className="draw-game"><div className="draw-status">{role?.kind==='drawer'?<>أنت الرسام! ارسم الكلمة: <strong>{role.word||'جارٍ التحميل...'}</strong></>:<>الرسام: <strong>{players.find(p=>p.uid===room.drawerUid)?.displayName||'لاعب'}</strong> · حاول تخمين الرسم</>}</div><canvas ref={canvasRef} className="draw-canvas" onPointerDown={drawPointerDown} onPointerMove={drawPointerMove} onPointerUp={drawPointerUp} onPointerCancel={drawPointerUp}/>{role?.kind==='drawer'&&<div className="draw-tools"><input aria-label="لون القلم" type="color" value={drawColor} onChange={e=>setDrawColor(e.target.value)}/><input aria-label="سمك القلم" type="range" min="2" max="18" value={drawWidth} onChange={e=>setDrawWidth(Number(e.target.value))}/><button className="tiny-ghost" onClick={clearDrawing}>مسح اللوحة</button><button className="tiny-primary" onClick={finishDraw}>إنهاء الجولة</button><div className="draw-guess-list"><b>تخمينات اللاعبين</b>{drawGuesses.map(g=><div key={g.id}><span>{g.displayName}: {g.text}</span><button className="tiny-primary" onClick={()=>acceptGuess(g)}>صحيح ✓</button></div>)}</div></div>}{role?.kind==='guesser'&&<form className="guess-form" onSubmit={sendGuess}><input value={guess} onChange={e=>setGuess(e.target.value)} placeholder="اكتب تخمينك..." maxLength={40}/><button className="tiny-primary" disabled={!guess.trim()}>إرسال التخمين</button></form>}</div>}
+      <div className="game-panel-head"><div><p className="eyebrow">غرفة خاصة · حتى 8 لاعبين</p><h1>{room.gameStatus==='lobby'?'اختيار اللعبة':room.gameType==='spy'?'اكتشف من الجاسوس':'الرسم والتخمين'}</h1></div><span className="game-badge">{room.gameStatus==='lobby'?'بانتظار البداية':room.gameStatus==='finished'?'النتائج النهائية':'جولة مباشرة'}</span></div>
+      {room.gameStatus==='lobby'&&<div className="lobby-content"><div className="lobby-illustration"><span>✦</span><div className="big-cup">🎮</div><span>✧</span></div><h2>كل أصدقاؤك وصلوا؟</h2><p className="muted">المضيف يختار اللعبة ويبدأ الجولة عندما ينضم الأصدقاء.</p><div className="room-player-chips">{players.map(p=><span key={p.uid} className="player-chip"><i/>{p.displayName}{p.uid===room.hostUid?' · المضيف':''}</span>)}</div>{isHost&&<div className="game-picker"><label>اختيار اللعبة <select value={room.selectedGame||'draw'} onChange={e=>updateDoc(doc(db,'rooms',code),{selectedGame:e.target.value})}><option value="draw">🎨 الرسم والتخمين</option><option value="spy">🕵️ اكتشف من الجاسوس</option></select></label><button className="primary-btn start-btn" onClick={startGame} disabled={actionBusy||players.length<2}>{actionBusy?'جارٍ البدء...':'ابدأة ←'}</button></div>}{!isHost&&<p className="waiting-note"><span className="loading-dot"/> بانتظار بدء اللعبة من المضيف...</p>}<p className="small-note">يلزم لاعبان على الأقل، والحد الأقصى 8 لاعبين.</p></div>}
+      {room.gameStatus==='draw_running'&&<div className="draw-game"><div className="draw-status">{role?.kind==='drawer'?<>أنت الرسام! ارسم الكلمة: <strong>{role.word||'جارٍ التحميل...'}</strong></>:<>الرسام: <strong>{players.find(p=>p.uid===room.drawerUid)?.displayName||'لاعب'}</strong> · حاول تخمين الرسم</>}</div><canvas ref={canvasRef} className="draw-canvas" onPointerDown={drawPointerDown} onPointerMove={drawPointerMove} onPointerUp={drawPointerUp} onPointerCancel={drawPointerUp}/>{role?.kind==='drawer'&&<div className="draw-tools"><input aria-label="لون القلم" type="color" value={drawColor} onChange={e=>setDrawColor(e.target.value)}/><input aria-label="سمك القلم" type="range" min="2" max="18" value={drawWidth} onChange={e=>setDrawWidth(Number(e.target.value))}/><button className="tiny-ghost" onClick={clearDrawing}>مسح اللوحة</button><button className="tiny-primary" onClick={finishDraw}>إنهاء الجولة</button><div className="draw-guess-list"><b>تخمينات اللاعبين</b>{drawGuesses.map(g=><div key={g.id}><span>{g.displayName}: {g.text}</span><button className="tiny-primary" onClick={()=>acceptGuess(g)}>صحيح ✓</button></div>)}</div></div>}{role?.kind==='guesser'&&<form className="guess-form" onSubmit={sendGuess}><input value={guess} onChange={e=>setGuess(e.target.value)} placeholder="أدخل تخمينك..." maxLength={40}/><button className="tiny-primary" disabled={!guess.trim()}>إرسال التخمين</button></form>}</div>}
       {room.gameStatus==='spy_describe'&&<div className="spy-game"><div className="spy-role">{role?.kind==='spy'?<><span>🕵️</span><h2>أنت الجاسوس!</h2><p>حاول اكتشاف الكلمة من وصف أصدقائك دون أن تكشف نفسك.</p></>:<><span>🔐</span><h2>الكلمة السرية: {role?.word||'جارٍ التحميل...'}</h2><p>صف الكلمة بطريقة غير مباشرة، ولا تكتبها كما هي في الدردشة.</p></>}</div><div className="spy-actions">{isHost?<button className="primary-btn" onClick={()=>updateDoc(doc(db,'rooms',code),{gameStatus:'spy_vote'})}>ابدأ التصويت</button>:<p className="waiting-note">تبادلوا الأوصاف، ثم يبدأ المضيف التصويت.</p>}</div></div>}
       {room.gameStatus==='spy_vote'&&<div className="spy-game"><h2>من تعتقد أنه الجاسوس؟</h2><p className="muted">صوّت لشخص واحد فقط. لا يمكنك التصويت لنفسك.</p><div className="spy-vote-list">{players.filter(p=>p.uid!==uid).map(p=><button key={p.uid} className={`answer-option ${myVote?.targetUid===p.uid?'chosen':''}`} disabled={!!myVote} onClick={()=>castVote(p.uid)}>{p.displayName}</button>)}</div><p className="small-center">صوّت {votes.length} من {players.length}</p>{isHost&&<button className="primary-btn" onClick={revealSpy} disabled={votes.length<players.length||actionBusy}>كشف النتيجة</button>}</div>}
       {room.gameStatus==='finished'&&<div className="results-area"><div className="winner-cup">🏆</div><h2>{room.gameType==='spy'?'انتهت جولة الجاسوس':'انتهت جولة الرسم'}</h2>{room.gameType==='spy'&&<p className="muted">الجاسوس هو: <strong>{players.find(p=>p.uid===room.spyUid)?.displayName||'غير معروف'}</strong>{room.votedUid?` · التصويت كان على ${players.find(p=>p.uid===room.votedUid)?.displayName||'لاعب'}`:' · تعادل التصويت'}</p>}{room.gameType==='draw'&&<p className="muted">{room.drawWinnerUid?`خمّن ${players.find(p=>p.uid===room.drawWinnerUid)?.displayName||'لاعب'} الكلمة الصحيحة!`:'انتهت الجولة.'}</p>}<div className="leaderboard">{sortedPlayers.map((p,i)=><div className={`leader-row ${i===0?'winner-row':''}`} key={p.uid}><span className="rank">{i===0?'👑':`#${i+1}`}</span><Avatar name={p.displayName}/><b>{p.displayName}{p.uid===uid?' (أنت)':''}</b><strong>{room.scores?.[p.uid]||0} <small>نقطة</small></strong></div>)}</div>{isHost&&<button className="primary-btn start-btn" onClick={backToLobby} disabled={actionBusy}>العودة لاختيار لعبة أخرى ↻</button>}</div>}
     </section>
     <aside className="room-side"><section className="side-card players-card"><div className="side-heading"><h3>اللاعبون</h3><span>{players.length}/8</span></div>{sortedPlayers.map(p=><div className="player-line" key={p.uid}><Avatar name={p.displayName} online/><div className="friend-details"><b>{p.displayName}{p.uid===uid?' (أنت)':''}</b><span>{p.uid===room.hostUid?'المضيف':'لاعب'}</span></div><strong className="player-score">{room.scores?.[p.uid]||0}</strong></div>)}</section>
-      <section className="side-card chat-card"><div className="side-heading"><h3>دردشة الغرفة</h3><span className="live-legend"><i/> مباشرة</span></div><div className="chat-messages">{messages.length===0?<div className="chat-empty"><span>💬</span><p>تحدثوا معًا داخل الغرفة.</p></div>:messages.map(m=><div className={`chat-message ${m.uid===uid?'mine':''}`} key={m.id}><div className="chat-meta"><b>{m.uid===uid?'أنت':m.displayName||`@${m.username}`}</b><time>{timeLabel(m.createdAt)}</time></div><p>{m.text}</p></div>)}</div><form className="chat-form" onSubmit={sendMessage}><input value={chatText} onChange={e=>setChatText(e.target.value)} placeholder="اكتب رسالة أو وصفًا..." maxLength={300}/><button disabled={!chatText.trim()} aria-label="إرسال">➤</button></form><p className="chat-warning">رسائل نصية فقط · لا تشارك معلوماتك الخاصة.</p></section></aside></div>
+      <section className="side-card chat-card"><div className="side-heading"><h3>دردشة الغرفة</h3><span className="live-legend"><i/> مباشرة</span></div><div className="chat-messages">{messages.length===0?<div className="chat-empty"><span>💬</span><p>تبادلوا الرسائل داخل الغرفة.</p></div>:messages.map(m=><div className={`chat-message ${m.uid===uid?'mine':''}`} key={m.id}><div className="chat-meta"><b>{m.uid===uid?'أنت':m.displayName||`@${m.username}`}</b><time>{timeLabel(m.createdAt)}</time></div><p>{m.text}</p></div>)}</div><form className="chat-form" onSubmit={sendMessage}><input value={chatText} onChange={e=>setChatText(e.target.value)} placeholder="اكتب رسالة أو وصفًا..." maxLength={300}/><button disabled={!chatText.trim()} aria-label="إرسال">➤</button></form><p className="chat-warning">رسائل نصية فقط · لا تشارك معلوماتك الخاصة.</p></section></aside></div>
   </main>;
 }
 function Avatar({ name, online = false, photoUrl = '' }) { const letter = (name || '?').trim().slice(0, 1); return <span className={`avatar ${online ? 'avatar-online' : ''}`}>{photoUrl ? <img src={photoUrl} alt="" /> : letter}</span>; }
