@@ -1,7 +1,7 @@
 {
-  "name": "لَمّة | العبها مع أصحابك",
-  "short_name": "لَمّة",
-  "description": "لعبة تحديات جماعية أونلاين مع الأصدقاء",
+  "name": "HalaChat",
+  "short_name": "HalaChat",
+  "description": "دردشة وتواصل مع الأصدقاء عبر الإنترنت",
   "lang": "ar",
   "dir": "rtl",
   "start_url": "/",
