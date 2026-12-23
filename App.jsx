@@ -212,7 +212,7 @@ function CreatorCredit() {
 }
 
 function PushNotifications({ uid, notify }) {
-  const [status, setStatus] = useState(() => typeof Notification === 'undefined' ? 'unsupported' : Notification.permission);
+  const [status, setStatus] = useState(() => typeof Notification === 'undefined' ? 'unsupported' : (Notification.permission === 'granted' ? 'checking' : Notification.permission));
   const [busy, setBusy] = useState(false);
   const messagingRef = useRef(null);
 
@@ -279,7 +279,7 @@ function PushNotifications({ uid, notify }) {
             notify(title + ': ' + body);
           });
         }
-      } catch (error) { console.warn('Push setup:', error); }
+      } catch (error) { setStatus('error'); console.warn('Push setup:', error); }
     })();
     return () => { cancelled = true; if (unsubscribe) unsubscribe(); };
   }, [uid]);
@@ -291,12 +291,12 @@ function PushNotifications({ uid, notify }) {
       const ok = await registerPush(true);
       if (ok) notify('تم تفعيل إشعارات لَمّة على هذا الجهاز.');
       else if (Notification.permission === 'denied') notify('الإشعارات محظورة من إعدادات المتصفح. يمكنك السماح بها من إعدادات الموقع.');
-    } catch (error) { notify(error.message || 'تعذّر تفعيل الإشعارات.'); }
+    } catch (error) { setStatus('error'); notify(error.message || 'تعذّر تفعيل الإشعارات.'); }
     finally { setBusy(false); }
   };
 
   return <button type="button" className="tiny-primary" onClick={enable} disabled={busy || status === 'unsupported'} title="استقبال إشعارات الرسائل والمكالمات">
-    {busy ? 'جارٍ التفعيل...' : status === 'granted' ? 'الإشعارات مفعّلة' : 'تفعيل الإشعارات'}
+    {busy || status === 'checking' ? 'جارٍ التحقق...' : status === 'granted' ? 'الإشعارات مفعّلة' : status === 'error' ? 'إعادة تفعيل الإشعارات' : 'تفعيل الإشعارات'}
   </button>;
 }
 
