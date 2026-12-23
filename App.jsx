@@ -32,14 +32,27 @@ const FCM_VAPID_KEY = 'BMm65lEyrKG_khUvRe8jTV51kAz5dPVBCVRLnRRQKhA4poU7-5cMTRzai
 async function sendLammaPush(toUid, title, body, kind = 'message', extra = {}) {
   try {
     const idToken = await auth.currentUser?.getIdToken();
-    if (!idToken || !toUid) return;
+    if (!idToken || !toUid) return { sent: false, reason: 'تعذّر التحقق من حساب المرسل.' };
     const response = await fetch('https://lamma-turn.bsam26435.workers.dev/send-push', {
       method: 'POST',
       headers: { Authorization: `Bearer ${idToken}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({ toUid, title, body: String(body || '').slice(0, 180), kind, ...extra }),
     });
-    if (!response.ok) console.warn('Lamma push request failed:', response.status);
-  } catch (error) { console.warn('Lamma push unavailable:', error); }
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok || result.sent !== true) {
+      const reason = result.reason === 'Recipient has no registered device'
+        ? 'صديقك لم يفعّل الإشعارات على جهازه بعد.'
+        : result.error === 'Recipient is not a friend'
+          ? 'تعذّر التحقق من الصداقة لإرسال الإشعار.'
+          : result.detail || result.error || 'لم يؤكد الخادم وصول طلب الإشعار.';
+      console.warn('Lamma push failed:', response.status, result);
+      return { sent: false, reason };
+    }
+    return { sent: true };
+  } catch (error) {
+    console.warn('Lamma push unavailable:', error);
+    return { sent: false, reason: 'تعذّر الاتصال بخدمة الإشعارات.' };
+  }
 }
 
 /* نغمات لَمّة: نغمة قصيرة للإشعارات ورنين متكرر للمكالمات */
@@ -975,7 +988,7 @@ function PrivateChat({ uid, profile, friend, notify, onClose }) {
     try {
       await setDoc(doc(db, 'conversations', conversationId), { participants: [uid, friend.uid].sort(), updatedAt: serverTimestamp(), lastMessage: text, lastSenderUid: uid }, { merge: true });
       await addDoc(collection(db, 'conversations', conversationId, 'messages'), { fromUid: uid, toUid: friend.uid, text, createdAt: serverTimestamp() });
-      sendLammaPush(friend.uid, 'رسالة من ' + profile.displayName, text, 'message');
+      sendLammaPush(friend.uid, 'رسالة من ' + profile.displayName, text, 'message').then((result) => { if (!result.sent) notifyRef.current('لم يُرسل الإشعار: ' + result.reason); });
       setMessageText('');
     } catch (e2) { notify('تعذّر إرسال الرسالة: ' + (e2.code || e2.message)); } finally { setSending(false); }
   };
@@ -1026,7 +1039,7 @@ function PrivateChat({ uid, profile, friend, notify, onClose }) {
             fromUid: uid, toUid: friend.uid, type: 'audio', audioUrl: result.secure_url,
             audioDuration: duration, text: '', createdAt: serverTimestamp(),
           });
-          sendLammaPush(friend.uid, 'رسالة مكالمة صوتيةة من ' + profile.displayName, '🎤 مقطع مكالمة صوتية', 'message');
+          sendLammaPush(friend.uid, 'رسالة مكالمة صوتيةة من ' + profile.displayName, '🎤 مقطع مكالمة صوتية', 'message').then((result) => { if (!result.sent) notify('لم يُرسل الإشعار: ' + result.reason); });
         } catch (error) {
           notify('تعذّر إرسال المقطع المكالمة صوتية: ' + (error.message || 'حاول مرة أخرى.'));
         } finally {
@@ -1179,7 +1192,7 @@ function CallManager({ uid, profile, notify }) {
         callerUid: uid, calleeUid: friend.uid, callerName: profile.displayName, calleeName: friend.displayName,
         type, status: 'ringing', offer: { type: offer.type, sdp: offer.sdp }, createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
       });
-      sendLammaPush(friend.uid, 'مكالمة واردة من ' + profile.displayName, type === 'video' ? 'مكالمة فيديو واردة' : 'مكالمة مكالمة صوتيةة واردة', 'call', { callId: callRef.id });
+      sendLammaPush(friend.uid, 'مكالمة واردة من ' + profile.displayName, type === 'video' ? 'مكالمة فيديو واردة' : 'مكالمة مكالمة صوتيةة واردة', 'call', { callId: callRef.id }).then((result) => { if (!result.sent) notify('لم يُرسل إشعار المكالمة: ' + result.reason); });
       /* نبدأ جمع ICE بعد إنشاء سجل المكالمة حتى تُحفظ المرشحات في المسار الصحيح. */
       pc.onicecandidate = async (event) => {
         if (event.candidate) try { await addDoc(collection(db, 'calls', callRef.id, 'callerCandidates'), event.candidate.toJSON()); } catch (e) { console.error(e); }
