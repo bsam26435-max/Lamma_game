@@ -686,7 +686,7 @@ function HomeView({ uid, profile, notify, onProfileUpdate, onCreate, onJoin, the
           : filteredFriends.map((friend) => {
             const latest = lastMessages[friend.uid];
             const stamp = latest?.createdAt?.toDate ? latest.createdAt.toDate().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }) : '';
-            return <button type="button" className="wa-chat-row" key={friend.uid} onClick={() => setActiveChat(friend)}>
+            return <button type="button" className="wa-chat-row" key={friend.uid} onClick={() => { setActiveChat(friend); const conversationId = [uid, friend.uid].sort().join('__'); setReadAtByFriend((state) => ({ ...state, [friend.uid]: Timestamp.now() })); updateDoc(doc(db, 'conversations', conversationId), { [`readAt.${uid}`]: serverTimestamp() }).catch((error) => console.warn('Could not mark chat as read from list:', error)); }}>
               <Avatar name={friend.displayName} online={friend.onlineUntil?.toMillis?.() > Date.now()} photoUrl={friend.profilePhotoUrl} />
               <span className="wa-chat-copy"><b>{friend.displayName}</b><small>{messagePreview(friend)}</small></span>
               <span className="wa-chat-meta"><time>{stamp}</time>{latest && latest.fromUid !== uid && (latest.createdAt?.toMillis?.() || 0) > (readAtByFriend[friend.uid]?.toMillis?.() || 0) && <i className="wa-online-dot" aria-label="رسالة غير مقروءة" title="رسالة غير مقروءة" />}</span>
