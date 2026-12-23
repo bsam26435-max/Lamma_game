@@ -2272,3 +2272,9 @@ html[data-theme="light"] body {
   color: #36a9e8;
 }
 
+/* Show the notification control only while the Settings screen is open on mobile. */
+@media (max-width: 720px) {
+  html.lamma-settings-active .app-shell > .topbar {
+    display: flex !important;
+  }
+}
