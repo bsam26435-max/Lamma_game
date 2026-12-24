@@ -1216,6 +1216,20 @@ function CallManager({ uid, profile, notify }) {
     }
   };
   useEffect(() => {
+    const incomingId = new URLSearchParams(window.location.search).get('incomingCall');
+    if (!incomingId) return;
+    const unsub = onSnapshot(doc(db, 'calls', incomingId), (snap) => {
+      if (!snap.exists()) return;
+      const call = { id: snap.id, ...snap.data() };
+      if (call.calleeUid === uid && call.status === 'ringing') setIncoming(call);
+      const url = new URL(window.location.href);
+      url.searchParams.delete('incomingCall');
+      window.history.replaceState({}, '', url);
+    }, (error) => notify('تعذّر فتح المكالمة الواردة: ' + (error.code || error.message)));
+    return () => unsub();
+  }, [uid]);
+
+  useEffect(() => {
     const rejectId = new URLSearchParams(window.location.search).get('rejectCall');
     if (!rejectId || incoming?.id !== rejectId || incoming.calleeUid !== uid) return;
     let cancelled = false;
