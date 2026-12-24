@@ -16,13 +16,19 @@ if (firebaseConfig.apiKey && firebaseConfig.projectId && firebaseConfig.messagin
   const messaging = firebase.messaging();
   messaging.onBackgroundMessage((payload) => {
     const title = payload.notification?.title || 'لَمّة';
+    const callId = payload.data?.callId || '';
+    const isCall = payload.data?.kind === 'call' && callId;
     const options = {
       body: payload.notification?.body || 'لديك إشعار جديد.',
       icon: '/favicon.svg',
       badge: '/favicon.svg',
-      data: payload.data || { url: '/' },
-      tag: payload.data?.kind === 'call' ? 'lamma-incoming-call' : 'lamma-message',
+      data: { ...(payload.data || {}), url: isCall ? '/?incomingCall=' + encodeURIComponent(callId) : '/' },
+      tag: isCall ? 'lamma-incoming-call' : 'lamma-message',
       renotify: true,
+      ...(isCall ? { actions: [
+        { action: 'answer', title: 'فتح للرد' },
+        { action: 'reject', title: 'رفض' },
+      ] } : {}),
     };
     self.registration.showNotification(title, options);
   });
@@ -30,7 +36,13 @@ if (firebaseConfig.apiKey && firebaseConfig.projectId && firebaseConfig.messagin
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-  const target = new URL(event.notification.data?.url || '/', self.location.origin).href;
+  const data = event.notification.data || {};
+  const callId = data.callId || '';
+  const isCall = data.kind === 'call' && callId;
+  const route = isCall
+    ? (event.action === 'reject' ? '/?rejectCall=' : '/?incomingCall=') + encodeURIComponent(callId)
+    : (data.url || '/');
+  const target = new URL(route, self.location.origin).href;
   event.waitUntil((async () => {
     const clientsList = await clients.matchAll({ type: 'window', includeUncontrolled: true });
     for (const client of clientsList) {
