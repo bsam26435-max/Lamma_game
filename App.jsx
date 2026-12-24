@@ -1215,6 +1215,22 @@ function CallManager({ uid, profile, notify }) {
       notify(e.name === 'NotAllowedError' ? 'لم تسمح باستخدام الميكروفون أو الكاميرا.' : (e.message || 'تعذّر بدء المكالمة.'));
     }
   };
+  useEffect(() => {
+    const rejectId = new URLSearchParams(window.location.search).get('rejectCall');
+    if (!rejectId || incoming?.id !== rejectId || incoming.calleeUid !== uid) return;
+    let cancelled = false;
+    updateDoc(doc(db, 'calls', rejectId), { status: 'rejected', updatedAt: serverTimestamp() })
+      .then(() => { if (!cancelled) setIncoming(null); })
+      .catch((error) => { if (!cancelled) notify('تعذّر رفض المكالمة: ' + (error.code || error.message)); })
+      .finally(() => {
+        if (cancelled) return;
+        const url = new URL(window.location.href);
+        url.searchParams.delete('rejectCall');
+        window.history.replaceState({}, '', url);
+      });
+    return () => { cancelled = true; };
+  }, [incoming?.id, incoming?.calleeUid, uid]);
+
   const acceptCall = async () => {
     const call = incoming; if (!call) return;
     try {
