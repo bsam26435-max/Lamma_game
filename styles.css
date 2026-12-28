@@ -2278,3 +2278,302 @@ html[data-theme="light"] body {
     display: flex !important;
   }
 }
+
+
+/* WhatsApp-style full-screen status viewer for Lamma */
+.story-fullscreen-overlay {
+  position:fixed !important;
+  inset:0 !important;
+  z-index:20050 !important;
+  display:block !important;
+  width:100% !important;
+  height:100% !important;
+  padding:0 !important;
+  overflow:hidden !important;
+  background:#243740 !important;
+}
+.story-viewer-full {
+  position:relative;
+  display:grid !important;
+  grid-template-rows:auto auto minmax(0,1fr) auto;
+  width:100% !important;
+  max-width:none !important;
+  height:100vh !important;
+  height:100dvh !important;
+  min-height:100dvh;
+  margin:0;
+  padding:calc(env(safe-area-inset-top) + 7px) 0 calc(env(safe-area-inset-bottom) + 8px) !important;
+  overflow:hidden !important;
+  border:0 !important;
+  border-radius:0 !important;
+  box-shadow:none !important;
+  color:#f7fbfc !important;
+  background:#243740 !important;
+}
+.story-progress-row {
+  display:flex;
+  gap:4px;
+  width:100%;
+  padding:0 7px 8px;
+  direction:ltr;
+}
+.story-progress-track {
+  display:block;
+  flex:1 1 0;
+  min-width:5px;
+  height:4px;
+  overflow:hidden;
+  border-radius:99px;
+  background:rgba(255,255,255,.34);
+}
+.story-progress-track i {
+  display:block;
+  height:100%;
+  border-radius:inherit;
+  background:#fff;
+  transition:width .05s linear;
+}
+.story-full-header {
+  position:relative;
+  z-index:5;
+  display:flex;
+  align-items:center;
+  gap:12px;
+  min-height:65px;
+  padding:5px 16px 10px;
+  direction:ltr;
+  color:#f7fbfc;
+}
+.story-full-header .avatar {
+  flex:0 0 48px;
+  width:48px;
+  height:48px;
+  border:2px solid rgba(255,255,255,.9);
+  border-radius:50%;
+  color:#263943;
+  background:#dce6e9;
+  font-size:17px;
+}
+.story-full-header .avatar img {
+  width:100%;
+  height:100%;
+  border-radius:50%;
+  object-fit:cover;
+}
+.story-back-button,
+.story-more-button {
+  display:grid;
+  place-items:center;
+  flex:0 0 38px;
+  width:38px;
+  height:42px;
+  padding:0;
+  border:0;
+  color:#fff;
+  background:transparent;
+  font-size:34px;
+  line-height:1;
+}
+.story-more-button { font-size:29px; }
+.story-full-person {
+  display:flex;
+  flex-direction:column;
+  gap:2px;
+  min-width:0;
+  color:#fff;
+  text-align:left;
+}
+.story-full-person b {
+  overflow:hidden;
+  max-width:55vw;
+  font-size:16px;
+  font-weight:700;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+.story-full-person small {
+  color:rgba(255,255,255,.88);
+  font-size:12px;
+}
+.story-full-spacer { flex:1; }
+.story-options-menu {
+  position:absolute;
+  z-index:10;
+  top:50px;
+  right:12px;
+  display:grid;
+  min-width:160px;
+  overflow:hidden;
+  border:1px solid rgba(255,255,255,.12);
+  border-radius:12px;
+  background:#17272e;
+  box-shadow:0 10px 30px rgba(0,0,0,.28);
+}
+.story-options-menu button {
+  padding:12px 14px;
+  border:0;
+  border-bottom:1px solid rgba(255,255,255,.08);
+  color:#fff;
+  background:transparent;
+  text-align:right;
+  font-size:13px;
+}
+.story-full-stage {
+  position:relative;
+  display:grid;
+  place-items:center;
+  min-width:0;
+  min-height:0;
+  overflow:hidden;
+  background:#243740;
+}
+.story-full-stage > img,
+.story-full-stage > video {
+  display:block;
+  width:100%;
+  height:100%;
+  max-width:100%;
+  max-height:100%;
+  object-fit:contain;
+  background:#243740;
+}
+.story-nav-zone {
+  position:absolute;
+  z-index:3;
+  top:0;
+  bottom:0;
+  width:19%;
+  padding:0;
+  border:0;
+  background:transparent;
+  -webkit-tap-highlight-color:transparent;
+}
+.story-nav-prev { left:0; }
+.story-nav-next { right:0; }
+.story-full-footer {
+  position:relative;
+  z-index:5;
+  display:flex;
+  align-items:center;
+  gap:9px;
+  min-height:78px;
+  padding:10px 16px 12px;
+  direction:ltr;
+  background:#243740;
+}
+.story-reply-form {
+  display:flex;
+  align-items:center;
+  flex:1 1 auto;
+  min-width:0;
+  min-height:54px;
+  gap:6px;
+  padding:0 10px 0 17px;
+  border:1px solid rgba(255,255,255,.12);
+  border-radius:28px;
+  background:#17272e;
+}
+.story-reply-form input {
+  flex:1 1 70px;
+  width:20px;
+  min-width:0;
+  padding:0;
+  border:0;
+  outline:0;
+  color:#fff;
+  background:transparent;
+  font-size:15px;
+  direction:rtl;
+  text-align:right;
+}
+.story-reply-form input::placeholder { color:#eef3f5; opacity:1; }
+.story-quick-reactions {
+  display:flex;
+  align-items:center;
+  gap:3px;
+  flex:0 0 auto;
+}
+.story-quick-reactions button {
+  display:grid;
+  place-items:center;
+  width:39px;
+  height:42px;
+  padding:0;
+  border:0;
+  border-radius:50%;
+  background:transparent;
+  font-size:24px;
+}
+.story-round-action {
+  display:grid;
+  place-items:center;
+  flex:0 0 54px;
+  width:54px;
+  height:54px;
+  padding:0;
+  border:0;
+  border-radius:50%;
+  color:#f5fafb;
+  background:#17272e;
+  font-size:28px;
+}
+.story-heart-action { font-size:36px; }
+.story-composer-multiple {
+  max-height:calc(100dvh - 30px);
+  overflow:auto;
+}
+.story-selected-list {
+  display:grid;
+  gap:7px;
+  max-height:190px;
+  margin:12px 0;
+  overflow:auto;
+  color:#56516b;
+  font-size:12px;
+}
+.story-selected-file {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  padding:8px 10px;
+  border-radius:9px;
+  background:rgba(117,65,223,.07);
+}
+.story-selected-file span {
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+.story-selected-file small { flex:0 0 auto; color:#827a99; }
+.story-upload-progress {
+  color:#6840b9 !important;
+  font-weight:700;
+}
+.wa-my-status-wrap {
+  position:relative;
+  display:flex;
+  align-items:center;
+  gap:8px;
+}
+.wa-my-status-wrap .wa-my-status { flex:1; min-width:0; }
+.wa-add-another-status {
+  display:grid;
+  place-items:center;
+  flex:0 0 42px;
+  width:42px;
+  height:42px;
+  border:0;
+  border-radius:50%;
+  color:#fff;
+  background:#20a96a;
+  font-size:27px;
+}
+@media (max-width:480px) {
+  .story-full-footer { gap:7px; padding-right:10px; padding-left:10px; }
+  .story-round-action { flex-basis:48px; width:48px; height:48px; }
+  .story-reply-form { min-height:50px; padding-right:6px; padding-left:10px; }
+  .story-quick-reactions button { width:32px; height:38px; font-size:21px; }
+  .story-full-header { gap:9px; padding-right:11px; padding-left:10px; }
+  .story-back-button { flex-basis:32px; width:32px; }
+}
