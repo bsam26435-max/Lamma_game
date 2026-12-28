@@ -120,8 +120,7 @@ service cloud.firestore {
           && request.resource.data.toUid is string && request.resource.data.toUid != request.auth.uid
           && request.resource.data.toUid in parentConversation().participants
           && areFriends(parentConversation().participants[0], parentConversation().participants[1])
-          && (
-            (request.resource.data.keys().hasOnly(['fromUid', 'toUid', 'text', 'createdAt'])
+          && ((request.resource.data.keys().hasOnly(['fromUid', 'toUid', 'text', 'createdAt'])
               && request.resource.data.text is string && request.resource.data.text.size() > 0
               && request.resource.data.text.size() <= 1000)
             || (request.resource.data.keys().hasOnly(['fromUid', 'toUid', 'type', 'audioUrl', 'audioDuration', 'text', 'createdAt'])
@@ -130,28 +129,7 @@ service cloud.firestore {
               && request.resource.data.audioUrl.matches('https://res\\.cloudinary\\.com/.*')
               && request.resource.data.audioUrl.size() <= 2048
               && request.resource.data.audioDuration is int
-              && request.resource.data.audioDuration > 0 && request.resource.data.audioDuration <= 120)
-            || (request.resource.data.keys().hasOnly(['fromUid', 'toUid', 'type', 'storyReply', 'text', 'createdAt'])
-              && request.resource.data.type == 'story_reply'
-              && request.resource.data.text is string
-              && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 1000
-              && request.resource.data.storyReply is map
-              && request.resource.data.storyReply.keys().hasOnly(['storyId', 'ownerName', 'mediaType', 'mediaUrl'])
-              && request.resource.data.storyReply.storyId is string
-              && request.resource.data.storyReply.storyId.size() > 0
-              && request.resource.data.storyReply.storyId.size() <= 128
-              && request.resource.data.storyReply.ownerName is string
-              && request.resource.data.storyReply.ownerName.size() > 0
-              && request.resource.data.storyReply.ownerName.size() <= 60
-              && request.resource.data.storyReply.mediaType in ['image', 'video']
-              && request.resource.data.storyReply.mediaUrl is string
-              && request.resource.data.storyReply.mediaUrl.matches('https://res\\.cloudinary\\.com/.*')
-              && request.resource.data.storyReply.mediaUrl.size() <= 2048
-              && exists(/databases/$(database)/documents/stories/$(request.resource.data.storyReply.storyId))
-              && get(/databases/$(database)/documents/stories/$(request.resource.data.storyReply.storyId)).data.ownerUid == request.resource.data.toUid
-              && get(/databases/$(database)/documents/stories/$(request.resource.data.storyReply.storyId)).data.mediaType == request.resource.data.storyReply.mediaType
-              && get(/databases/$(database)/documents/stories/$(request.resource.data.storyReply.storyId)).data.mediaUrl == request.resource.data.storyReply.mediaUrl)
-          );
+              && request.resource.data.audioDuration > 0 && request.resource.data.audioDuration <= 120));
         allow update, delete: if false;
       }
     }
