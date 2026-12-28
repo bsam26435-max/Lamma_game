@@ -326,13 +326,18 @@ function ProfileSetup({ onSubmit }) {
 }
 
 
-/* حالات الأصدقاء: تختفي من العرض بعد 48 ساعة */
+/* حالات الأصدقاء: عرض ملء الشاشة ورفع عدة وسائط لكل شخص */
 function StoryBar({ uid, profile, friends, notify }) {
   const [stories, setStories] = useState([]);
   const [viewer, setViewer] = useState(null);
-  const [selectedFile, setSelectedFile] = useState(null);
+  const [selectedFiles, setSelectedFiles] = useState([]);
   const [uploading, setUploading] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState('');
   const [showComposer, setShowComposer] = useState(false);
+  const [reply, setReply] = useState('');
+  const [showStoryMenu, setShowStoryMenu] = useState(false);
+  const [storyProgress, setStoryProgress] = useState(0);
+  const videoRef = useRef(null);
   const cloudName = import.meta.env.VITE_CLOUDINARY_CLOUD_NAME || '';
   const uploadPreset = import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET || '';
   const uploadReady = Boolean(cloudName && uploadPreset);
@@ -345,10 +350,10 @@ function StoryBar({ uid, profile, friends, notify }) {
       (snap) => {
         const ownerStories = snap.docs.map((d) => ({ id: d.id, ...d.data() }))
           .filter((s) => s.expiresAt?.toMillis?.() > Date.now())
-          .sort((a, b) => (b.createdAt?.toMillis?.() || 0) - (a.createdAt?.toMillis?.() || 0));
+          .sort((a, b) => (a.createdAt?.toMillis?.() || 0) - (b.createdAt?.toMillis?.() || 0));
         setStories((old) => {
           const others = old.filter((s) => s.ownerUid !== ownerUid && ownerIds.includes(s.ownerUid));
-          return [...others, ...ownerStories].sort((a, b) => (b.createdAt?.toMillis?.() || 0) - (a.createdAt?.toMillis?.() || 0));
+          return [...others, ...ownerStories];
         });
       },
       (e) => console.warn('Stories listener:', e)
@@ -365,92 +370,200 @@ function StoryBar({ uid, profile, friends, notify }) {
   const grouped = useMemo(() => {
     const map = new Map();
     stories.forEach((story) => {
-      if (!map.has(story.ownerUid)) { const ownerProfile = story.ownerUid === uid ? profile : friends.find((friend) => friend.uid === story.ownerUid); map.set(story.ownerUid, { ownerUid: story.ownerUid, displayName: story.displayName || ownerProfile?.displayName || 'صديق', username: story.username || ownerProfile?.username || '', photoUrl: ownerProfile?.profilePhotoUrl || '', items: [] }); }
+      if (!map.has(story.ownerUid)) {
+        const ownerProfile = story.ownerUid === uid ? profile : friends.find((friend) => friend.uid === story.ownerUid);
+        map.set(story.ownerUid, {
+          ownerUid: story.ownerUid,
+          displayName: story.displayName || ownerProfile?.displayName || 'صديق',
+          username: story.username || ownerProfile?.username || '',
+          photoUrl: ownerProfile?.profilePhotoUrl || '',
+          items: [],
+        });
+      }
       map.get(story.ownerUid).items.push(story);
     });
-    return [...map.values()].sort((a, b) => a.ownerUid === uid ? -1 : b.ownerUid === uid ? 1 : 0);
+    return [...map.values()]
+      .map((owner) => ({ ...owner, items: [...owner.items].sort((a, b) => (a.createdAt?.toMillis?.() || 0) - (b.createdAt?.toMillis?.() || 0)) }))
+      .sort((a, b) => {
+        if (a.ownerUid === uid) return -1;
+        if (b.ownerUid === uid) return 1;
+        const latestA = a.items[a.items.length - 1]?.createdAt?.toMillis?.() || 0;
+        const latestB = b.items[b.items.length - 1]?.createdAt?.toMillis?.() || 0;
+        return latestB - latestA;
+      });
   }, [stories, uid, profile, friends]);
+
+  const myOwner = grouped.find((owner) => owner.ownerUid === uid);
+  const activeOwner = viewer ? grouped.find((owner) => owner.ownerUid === viewer.ownerUid) : null;
+  const activeStory = activeOwner?.items?.[viewer?.index];
+
+  const openOwner = (owner) => {
+    setViewer({ ownerUid: owner.ownerUid, index: 0 });
+    setStoryProgress(0);
+    setShowStoryMenu(false);
+  };
+
+  const goNextStory = () => {
+    setViewer((current) => {
+      if (!current) return null;
+      const ownerIndex = grouped.findIndex((owner) => owner.ownerUid === current.ownerUid);
+      const owner = grouped[ownerIndex];
+      if (!owner) return null;
+      if (current.index < owner.items.length - 1) return { ...current, index: current.index + 1 };
+      if (ownerIndex >= 0 && ownerIndex < grouped.length - 1) return { ownerUid: grouped[ownerIndex + 1].ownerUid, index: 0 };
+      return null;
+    });
+    setStoryProgress(0);
+    setShowStoryMenu(false);
+  };
+
+  const goPreviousStory = () => {
+    setViewer((current) => {
+      if (!current) return null;
+      if (current.index > 0) return { ...current, index: current.index - 1 };
+      const ownerIndex = grouped.findIndex((owner) => owner.ownerUid === current.ownerUid);
+      if (ownerIndex > 0) {
+        const previousOwner = grouped[ownerIndex - 1];
+        return { ownerUid: previousOwner.ownerUid, index: Math.max(0, previousOwner.items.length - 1) };
+      }
+      return current;
+    });
+    setStoryProgress(0);
+    setShowStoryMenu(false);
+  };
+
+  useEffect(() => {
+    setStoryProgress(0);
+  }, [viewer?.ownerUid, viewer?.index]);
+
+  useEffect(() => {
+    if (!viewer || !activeStory || activeStory.mediaType === 'video') return undefined;
+    const startedAt = Date.now();
+    const timer = window.setInterval(() => {
+      const nextProgress = Math.min(100, ((Date.now() - startedAt) / 5000) * 100);
+      setStoryProgress(nextProgress);
+      if (nextProgress >= 100) {
+        window.clearInterval(timer);
+        setViewer((current) => {
+          if (!current) return null;
+          const ownerIndex = grouped.findIndex((owner) => owner.ownerUid === current.ownerUid);
+          const owner = grouped[ownerIndex];
+          if (!owner) return null;
+          if (current.index < owner.items.length - 1) return { ...current, index: current.index + 1 };
+          if (ownerIndex >= 0 && ownerIndex < grouped.length - 1) return { ownerUid: grouped[ownerIndex + 1].ownerUid, index: 0 };
+          return null;
+        });
+      }
+    }, 50);
+    return () => window.clearInterval(timer);
+  }, [viewer?.ownerUid, viewer?.index, activeStory?.mediaType, grouped]);
+
+  const storyTimeLabel = (timestamp) => {
+    const date = timestamp?.toDate?.();
+    if (!date) return 'الآن';
+    const today = new Date();
+    const sameDay = date.toDateString() === today.toDateString();
+    const yesterday = new Date(today);
+    yesterday.setDate(today.getDate() - 1);
+    const prefix = sameDay ? 'اليوم، ' : date.toDateString() === yesterday.toDateString() ? 'أمس، ' : '';
+    return prefix + date.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
+  };
 
   const uploadStory = async (event) => {
     event.preventDefault();
-    if (!selectedFile || uploading) return;
+    if (!selectedFiles.length || uploading) return;
     if (!uploadReady) {
       notify('رفع الحالة لم يكتمل إعداده بعد. نحتاج اسم Cloudinary وUpload Preset.');
       return;
     }
-    const isImage = selectedFile.type.startsWith('image/');
-    const isVideo = selectedFile.type.startsWith('video/');
-    const maxBytes = isImage ? 10 * 1024 * 1024 : 100 * 1024 * 1024;
-    if ((!isImage && !isVideo) || selectedFile.size > maxBytes) {
-      notify(isImage || isVideo ? 'حجم الملف أكبر من الحد المسموح.' : 'اختر صورة أو فيديو مدعومًا.');
+    if (selectedFiles.length > 10) {
+      notify('يمكنك نشر حتى 10 صور أو مقاطع فيديو في الدفعة الواحدة.');
       return;
     }
+    for (const file of selectedFiles) {
+      const isImage = file.type.startsWith('image/');
+      const isVideo = file.type.startsWith('video/');
+      const maxBytes = isImage ? 10 * 1024 * 1024 : 100 * 1024 * 1024;
+      if ((!isImage && !isVideo) || file.size > maxBytes) {
+        notify(file.size > maxBytes ? 'أحد الملفات أكبر من الحد المسموح.' : 'اختر صورًا أو فيديوهات مدعومة فقط.');
+        return;
+      }
+    }
+
     setUploading(true);
-    let uploadStep = 'رفع الصورة أو الفيديو إلى خدمة التخزين';
+    let publishedCount = 0;
+    let uploadStep = 'رفع الصور والفيديوهات إلى خدمة التخزين';
+    const filesToUpload = [...selectedFiles];
     try {
-      const resourceType = isVideo ? 'video' : 'image';
-      const body = new FormData();
-      body.append('file', selectedFile);
-      body.append('upload_preset', uploadPreset);
-      // The Upload Preset already sets the asset folder to lamma/stories.
-      // Do not also send the legacy folder parameter in dynamic-folder mode.
-      const controller = new AbortController();
-      const uploadTimeout = window.setTimeout(() => controller.abort(), 60000);
-      let response;
-      let result;
-      try {
-        response = await fetch(`https://api.cloudinary.com/v1_1/${encodeURIComponent(cloudName)}/${resourceType}/upload`, {
-          method: 'POST', body, signal: controller.signal,
+      for (let index = 0; index < filesToUpload.length; index += 1) {
+        const file = filesToUpload[index];
+        const isVideo = file.type.startsWith('video/');
+        const resourceType = isVideo ? 'video' : 'image';
+        setUploadProgress('جارٍ رفع ' + (index + 1) + ' من ' + filesToUpload.length);
+        const body = new FormData();
+        body.append('file', file);
+        body.append('upload_preset', uploadPreset);
+        const controller = new AbortController();
+        const uploadTimeout = window.setTimeout(() => controller.abort(), 120000);
+        let response;
+        let result;
+        try {
+          response = await fetch('https://api.cloudinary.com/v1_1/' + encodeURIComponent(cloudName) + '/' + resourceType + '/upload', {
+            method: 'POST', body, signal: controller.signal,
+          });
+          const responseText = await response.text();
+          try { result = JSON.parse(responseText); }
+          catch { throw new Error('خادم رفع الوسائط أعاد استجابة غير مفهومة.'); }
+        } catch (uploadError) {
+          if (uploadError.name === 'AbortError') throw new Error('انتهت مهلة رفع أحد الملفات. تحقق من اتصال الإنترنت ثم جرّب ملفًا أصغر.');
+          throw new Error(uploadError.message || 'تعذّر الاتصال بخدمة رفع الصور والفيديو.');
+        } finally {
+          window.clearTimeout(uploadTimeout);
+        }
+        if (!response.ok || !result?.secure_url || !result?.public_id) {
+          throw new Error(result?.error?.message || 'فشل رفع أحد الملفات إلى Cloudinary.');
+        }
+        uploadStep = 'حفظ بيانات الحالة في قاعدة البيانات';
+        await addDoc(collection(db, 'stories'), {
+          ownerUid: uid,
+          displayName: profile.displayName || 'عضو لَمّة',
+          username: profile.username || '',
+          mediaType: isVideo ? 'video' : 'image',
+          mediaUrl: result.secure_url,
+          publicId: result.public_id,
+          bytes: file.size,
+          createdAt: serverTimestamp(),
+          expiresAt: Timestamp.fromMillis(Date.now() + 48 * 60 * 60 * 1000),
         });
-        const responseText = await response.text();
-        try { result = JSON.parse(responseText); }
-        catch { throw new Error('خادم رفع الوسائط أعاد استجابة غير مفهومة.'); }
-      } catch (uploadError) {
-        if (uploadError.name === 'AbortError') throw new Error('انتهت مهلة رفع الملف بعد 60 ثانية. تحقق من اتصال الإنترنت ثم جرّب ملفًا أصغر.');
-        throw new Error(uploadError.message || 'تعذّر الاتصال بخدمة رفع الصور والفيديو.');
-      } finally {
-        window.clearTimeout(uploadTimeout);
+        publishedCount += 1;
       }
-      if (!response.ok || !result?.secure_url || !result?.public_id) {
-        throw new Error(result?.error?.message || `فشل رفع الملف (HTTP ${response.status}). تحقق من إعدادات Cloudinary Upload Preset.`);
-      }
-      uploadStep = 'حفظ بيانات الحالة في قاعدة البيانات';
-      const createdAt = serverTimestamp();
-      const expiresAt = Timestamp.fromMillis(Date.now() + 48 * 60 * 60 * 1000);
-      await addDoc(collection(db, 'stories'), {
-        ownerUid: uid,
-        displayName: profile.displayName || 'عضو لَمّة',
-        username: profile.username || '',
-        mediaType: isVideo ? 'video' : 'image',
-        mediaUrl: result.secure_url,
-        publicId: result.public_id,
-        bytes: selectedFile.size,
-        createdAt,
-        expiresAt,
-      });
-      setSelectedFile(null);
+      setSelectedFiles([]);
       setShowComposer(false);
-      notify('تم نشر الحالة لمدة 48 ساعة.');
-    } catch (e) {
-      const rawMessage = String(e?.message || '');
+      notify('تم نشر ' + publishedCount + ' من عناصر حالتك لمدة 48 ساعة.');
+    } catch (error) {
+      const rawMessage = String(error?.message || 'حدث خطأ غير متوقع.');
       const lowerMessage = rawMessage.toLowerCase();
-      let friendlyMessage = rawMessage || 'حدث خطأ غير متوقع.';
+      let friendlyMessage = rawMessage;
       if (lowerMessage.includes('upload preset must be whitelisted') || lowerMessage.includes('unsigned')) {
-        friendlyMessage = 'إعداد الرفع في Cloudinary غير متوافق. راجع إعداد Upload Preset باسم lamma_stories وأن وضعه Unsigned.';
+        friendlyMessage = 'إعداد الرفع في Cloudinary غير متوافق. راجع Upload Preset باسم lamma_stories وأن وضعه Unsigned.';
       } else if (lowerMessage.includes('invalid image') || lowerMessage.includes('unsupported image') || lowerMessage.includes('invalid file')) {
-        friendlyMessage = 'نوع الملف غير مدعوم. جرّب صورة JPG أو PNG أو WEBP أو فيديو MP4.';
+        friendlyMessage = 'نوع أحد الملفات غير مدعوم. جرّب JPG أو PNG أو WEBP أو MP4.';
       } else if (lowerMessage.includes('file size') || lowerMessage.includes('too large') || lowerMessage.includes('maximum file')) {
-        friendlyMessage = 'حجم الملف أكبر من الحد المسموح. جرّب ملفًا أصغر.';
+        friendlyMessage = 'حجم أحد الملفات أكبر من الحد المسموح.';
       } else if (lowerMessage.includes('failed to fetch') || lowerMessage.includes('networkerror') || lowerMessage.includes('load failed')) {
         friendlyMessage = 'تعذّر الاتصال بخدمة رفع الملفات. تحقق من الإنترنت ثم جرّب مرة أخرى.';
       } else if (lowerMessage.includes('permission-denied') || lowerMessage.includes('missing or insufficient permissions')) {
         friendlyMessage = 'تم رفع الملف، لكن Firebase رفض حفظ بيانات الحالة بسبب صلاحيات قاعدة البيانات.';
-      } else if (lowerMessage.includes('api key') || lowerMessage.includes('cloud name') || lowerMessage.includes('cloudinary')) {
-        friendlyMessage = 'حدث خطأ في إعدادات Cloudinary. تأكد من اسم مساحة التخزين واسم Upload Preset.';
       }
-      notify('لم يتم نشر الحالة أثناء ' + uploadStep + ': ' + friendlyMessage);
+      if (publishedCount > 0) {
+        setSelectedFiles(filesToUpload.slice(publishedCount));
+        notify('تم نشر ' + publishedCount + ' عناصر، لكن تعذّر إكمال الباقي أثناء ' + uploadStep + ': ' + friendlyMessage);
+      } else {
+        notify('لم يتم نشر الحالة: ' + friendlyMessage);
+      }
     } finally {
       setUploading(false);
+      setUploadProgress('');
     }
   };
 
@@ -458,30 +571,86 @@ function StoryBar({ uid, profile, friends, notify }) {
     if (story.ownerUid !== uid) return;
     try {
       await deleteDoc(doc(db, 'stories', story.id));
-      setViewer(null);
+      const remaining = (activeOwner?.items || []).filter((item) => item.id !== story.id);
+      if (!remaining.length) setViewer(null);
+      else setViewer((current) => current ? { ...current, index: Math.min(current.index, remaining.length - 1) } : null);
+      setShowStoryMenu(false);
       notify('تم حذف الحالة.');
-    } catch (e) { notify('تعذّر حذف الحالة: ' + (e.code || e.message)); }
+    } catch (error) { notify('تعذّر حذف الحالة: ' + (error.code || error.message)); }
   };
 
-  const openOwner = (owner) => setViewer({ ownerUid: owner.ownerUid, items: owner.items, index: 0 });
-  const activeStory = viewer?.items?.[viewer.index];
+  const sendStoryReply = async (text) => {
+    const message = String(text || '').trim();
+    if (!message || !activeOwner || activeOwner.ownerUid === uid) return;
+    const conversationId = [uid, activeOwner.ownerUid].sort().join('__');
+    try {
+      await setDoc(doc(db, 'conversations', conversationId), {
+        participants: [uid, activeOwner.ownerUid].sort(),
+        updatedAt: serverTimestamp(),
+        lastMessage: message,
+        lastSenderUid: uid,
+      }, { merge: true });
+      await addDoc(collection(db, 'conversations', conversationId, 'messages'), {
+        fromUid: uid,
+        toUid: activeOwner.ownerUid,
+        text: message,
+        createdAt: serverTimestamp(),
+      });
+      sendLammaPush(activeOwner.ownerUid, 'رد على حالتك من ' + profile.displayName, message, 'message');
+      setReply('');
+      notify('تم إرسال ردك إلى ' + activeOwner.displayName + '.');
+    } catch (error) {
+      notify('تعذّر إرسال الرد: ' + (error.code || error.message));
+    }
+  };
+
+  const shareStory = async () => {
+    try {
+      const shareData = {
+        title: 'حالة على لَمّة',
+        text: 'شاهد حالة ' + (activeOwner?.displayName || 'صديق') + ' على لَمّة',
+        url: window.location.href,
+      };
+      if (navigator.share) await navigator.share(shareData);
+      else if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(shareData.url);
+        notify('تم نسخ رابط لَمّة للمشاركة.');
+      } else notify('المشاركة غير متاحة على هذا الجهاز.');
+    } catch (error) {
+      if (error?.name !== 'AbortError') notify('تعذّرت مشاركة الرابط.');
+    }
+  };
+
+  const openComposer = () => {
+    setSelectedFiles([]);
+    setShowComposer(true);
+  };
+
+  const onStoryKeyDown = (event) => {
+    if (event.key === 'Escape') setViewer(null);
+    if (event.key === 'ArrowRight') goNextStory();
+    if (event.key === 'ArrowLeft') goPreviousStory();
+  };
 
   return <>
     <section className="wa-updates-content" aria-label="حالات الأصدقاء">
       <div className="wa-status-heading"><h2>الحالة</h2><span className="wa-lock">♙</span></div>
-      <button type="button" className="wa-my-status" onClick={() => setShowComposer(true)}>
-        <span className="wa-status-avatar wa-own-status">
-          <Avatar name={profile.displayName} photoUrl={profile.profilePhotoUrl} />
-          <i>＋</i>
-        </span>
-        <span className="wa-status-copy"><b>إضافة حالة</b><small>شارك صورة أو مقطع فيديو</small></span>
-      </button>
+      <div className="wa-my-status-wrap">
+        <button type="button" className="wa-my-status" onClick={() => myOwner?.items?.length ? openOwner(myOwner) : openComposer()}>
+          <span className="wa-status-avatar wa-own-status">
+            <Avatar name={profile.displayName} photoUrl={profile.profilePhotoUrl} />
+            <i>◉</i>
+          </span>
+          <span className="wa-status-copy"><b>{myOwner?.items?.length ? 'حالتي' : 'إضافة حالة'}</b><small>{myOwner?.items?.length ? myOwner.items.length + ' من عناصر الحالة' : 'شارك صورًا أو مقاطع فيديو'}</small></span>
+        </button>
+        {myOwner?.items?.length > 0 && <button type="button" className="wa-add-another-status" onClick={openComposer} aria-label="إضافة صور أو فيديوهات أخرى">＋</button>}
+      </div>
       <h3 className="wa-update-subtitle">التحديثات الأخيرة</h3>
       <div className="wa-update-list">
         {grouped.filter((owner) => owner.ownerUid !== uid).map((owner) => (
           <button type="button" className="wa-update-row" key={owner.ownerUid} onClick={() => openOwner(owner)}>
             <span className="wa-status-ring"><Avatar name={owner.displayName} photoUrl={owner.photoUrl} /></span>
-            <span className="wa-update-copy"><b>{owner.displayName}</b><small>{timeLabel(owner.items[0]?.createdAt)}</small></span>
+            <span className="wa-update-copy"><b>{owner.displayName}</b><small>{storyTimeLabel(owner.items[owner.items.length - 1]?.createdAt)} · {owner.items.length} حالة</small></span>
           </button>
         ))}
         {grouped.filter((owner) => owner.ownerUid !== uid).length === 0 && <div className="wa-updates-empty"><span>◉</span><b>لا توجد حالات جديدة</b><p>ستظهر هنا الحالات التي يشاركها أصدقاؤك.</p></div>}
@@ -489,27 +658,61 @@ function StoryBar({ uid, profile, friends, notify }) {
       <div className="wa-status-privacy">تظل الحالة متاحة لمدة 48 ساعة، ويمكن لأصدقائك مشاهدتها داخل لَمّة.</div>
     </section>
 
-    {showComposer && <div className="story-overlay" role="dialog" aria-modal="true" aria-label="إضافة حالة" onClick={(e) => { if (e.target === e.currentTarget && !uploading) setShowComposer(false); }}>
-      <form className="story-composer" onSubmit={uploadStory}>
+    {showComposer && <div className="story-overlay" role="dialog" aria-modal="true" aria-label="إضافة حالة" onClick={(event) => { if (event.target === event.currentTarget && !uploading) setShowComposer(false); }}>
+      <form className="story-composer story-composer-multiple" onSubmit={uploadStory}>
         <div className="story-modal-head"><h2>إضافة حالة</h2><button type="button" className="tiny-ghost" onClick={() => setShowComposer(false)} disabled={uploading}>✕</button></div>
-        <p>اختر صورة أو مقطع فيديو لمشاركته مع أصدقائك لمدة 48 ساعة.</p>
-        <label className="story-file-label">اختيار صورة أو مقطع فيديو<input type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime" onChange={(e) => setSelectedFile(e.target.files?.[0] || null)} /></label>
-        {selectedFile && <p className="story-file-name">{selectedFile.name} · {(selectedFile.size / (1024 * 1024)).toFixed(1)} MB</p>}
-        {!uploadReady && <p className="story-setup-note">ميزة الرفع جاهزة برمجيًا، لكن يلزم إعداد Cloudinary Upload Preset قبل تفعيل النشر.</p>}
-        <button className="primary-btn full" type="submit" disabled={!selectedFile || uploading || !uploadReady}>{uploading ? 'جارٍ الرفع...' : 'نشر الحالة'}</button>
-        <p className="story-privacy-note">الحالةات تظهر لأصدقائك داخل لَمّة. رابط الوسائط نفسه قد يكون قابلًا للمشاهدة لمن يمتلكه.</p>
+        <p>اختر عدة صور ومقاطع فيديو لنشرها بالتتابع في حالتك. ستظل متاحة لمدة 48 ساعة.</p>
+        <label className="story-file-label">اختيار صور ومقاطع فيديو
+          <input type="file" multiple accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime" onChange={(event) => setSelectedFiles(Array.from(event.target.files || []))} />
+        </label>
+        {selectedFiles.length > 0 && <div className="story-selected-list">
+          <b>تم اختيار {selectedFiles.length} من 10</b>
+          {selectedFiles.map((file, index) => <div className="story-selected-file" key={file.name + '-' + file.size + '-' + index}><span>{file.type.startsWith('video/') ? '▶' : '▧'} {file.name}</span><small>{(file.size / (1024 * 1024)).toFixed(1)} MB</small></div>)}
+        </div>}
+        {uploadProgress && <p className="story-upload-progress">{uploadProgress}...</p>}
+        {!uploadReady && <p className="story-setup-note">يلزم إعداد Cloudinary Upload Preset قبل تفعيل نشر الحالات.</p>}
+        <button className="primary-btn full" type="submit" disabled={!selectedFiles.length || selectedFiles.length > 10 || uploading || !uploadReady}>{uploading ? 'جارٍ رفع الحالة...' : 'نشر ' + selectedFiles.length + ' عنصر'}</button>
+        <p className="story-privacy-note">الحالات تظهر لأصدقائك داخل لَمّة. رابط الوسائط نفسه قد يكون قابلًا للمشاهدة لمن يمتلكه.</p>
       </form>
     </div>}
 
-    {viewer && activeStory && <div className="story-overlay" role="dialog" aria-modal="true" aria-label="مشاهدة الحالة" onClick={(e) => { if (e.target === e.currentTarget) setViewer(null); }}>
-      <section className="story-viewer">
-        <div className="story-viewer-top"><span>{activeStory.displayName || 'صديق'} · {timeLabel(activeStory.createdAt)}</span><button type="button" onClick={() => setViewer(null)}>✕</button></div>
-        <div className="story-media">{activeStory.mediaType === 'video' ? <video src={activeStory.mediaUrl} controls playsInline autoPlay /> : <img src={activeStory.mediaUrl} alt="ستوري صديق" />}</div>
-        <div className="story-viewer-bottom">
-          <button type="button" className="tiny-ghost" disabled={viewer.index <= 0} onClick={() => setViewer((v) => ({ ...v, index: v.index - 1 }))}>السابق</button>
-          {activeStory.ownerUid === uid && <button type="button" className="story-delete" onClick={() => deleteStory(activeStory)}>حذف الحالة</button>}
-          <button type="button" className="tiny-primary" disabled={viewer.index >= viewer.items.length - 1} onClick={() => setViewer((v) => ({ ...v, index: v.index + 1 }))}>التالي</button>
+    {viewer && activeStory && activeOwner && <div className="story-overlay story-fullscreen-overlay" role="dialog" aria-modal="true" aria-label="مشاهدة حالة " + activeOwner.displayName} onKeyDown={onStoryKeyDown}>
+      <section className="story-viewer story-viewer-full" dir="ltr">
+        <div className="story-progress-row">
+          {activeOwner.items.map((item, index) => <span className="story-progress-track" key={item.id}><i style={{ width: index < viewer.index ? '100%' : index === viewer.index ? storyProgress + '%' : '0%' }} /></span>)}
         </div>
+        <header className="story-full-header">
+          <button type="button" className="story-back-button" onClick={() => setViewer(null)} aria-label="العودة">‹</button>
+          <Avatar name={activeOwner.displayName} photoUrl={activeOwner.photoUrl} />
+          <div className="story-full-person"><b>{activeOwner.displayName}</b><small>{storyTimeLabel(activeStory.createdAt)}</small></div>
+          <div className="story-full-spacer" />
+          <button type="button" className="story-more-button" onClick={() => setShowStoryMenu((value) => !value)} aria-label="خيارات الحالة">⋮</button>
+          {showStoryMenu && <div className="story-options-menu">
+            <button type="button" onClick={shareStory}>مشاركة الرابط</button>
+            {activeStory.ownerUid === uid && <button type="button" onClick={() => deleteStory(activeStory)}>حذف الحالة</button>}
+            <button type="button" onClick={() => setViewer(null)}>إغلاق</button>
+          </div>}
+        </header>
+        <main className="story-full-stage">
+          {activeStory.mediaType === 'video'
+            ? <video ref={videoRef} src={activeStory.mediaUrl} playsInline controls autoPlay onTimeUpdate={(event) => {
+                const video = event.currentTarget;
+                if (video.duration > 0) setStoryProgress(Math.min(100, video.currentTime / video.duration * 100));
+              }} onEnded={goNextStory} />
+            : <img src={activeStory.mediaUrl} alt="حالة " + activeOwner.displayName />}
+          <button type="button" className="story-nav-zone story-nav-prev" onClick={goPreviousStory} aria-label="الحالة السابقة" />
+          <button type="button" className="story-nav-zone story-nav-next" onClick={goNextStory} aria-label="الحالة التالية" />
+        </main>
+        <footer className="story-full-footer">
+          {activeOwner.ownerUid !== uid && <form className="story-reply-form" onSubmit={(event) => { event.preventDefault(); sendStoryReply(reply); }}>
+            <input value={reply} onChange={(event) => setReply(event.target.value)} placeholder="رد..." maxLength={1000} aria-label="اكتب ردًا على الحالة" />
+            <div className="story-quick-reactions">
+              {['❤️', '👍', '😂'].map((emoji) => <button type="button" key={emoji} onClick={() => sendStoryReply(emoji)} aria-label={'إرسال ' + emoji}>{emoji}</button>)}
+            </div>
+          </form>}
+          <button type="button" className="story-round-action" onClick={shareStory} aria-label="مشاركة الحالة">⇄</button>
+          {activeOwner.ownerUid !== uid && <button type="button" className="story-round-action story-heart-action" onClick={() => sendStoryReply('❤️')} aria-label="إعجاب بالحالة">♡</button>}
+        </footer>
       </section>
     </div>}
   </>;
