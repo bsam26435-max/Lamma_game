@@ -1287,7 +1287,7 @@ function PrivateChat({ uid, profile, friend, notify, onClose }) {
       <div className="private-chat-messages">
         {messages.length === 0 ? <div className="private-chat-empty"><span>💬</span><p>ابدأ مراسلة خاصة مع {friend.displayName}.</p></div> : messages.map((m) => {
           const mine = m.fromUid === uid;
-          const emojiOnly = typeof m.text === 'string' && /^[\\p{Extended_Pictographic}\\uFE0F\\u200D\\s]+$/u.test(m.text.trim());
+          const emojiOnly = typeof m.text === 'string' && /^[\p{Extended_Pictographic}\uFE0F\u200D\s]+$/u.test(m.text.trim());
           return <div key={m.id} className={`private-chat-bubble ${mine ? 'mine' : 'theirs'} ${m.type === 'story_reply' ? 'has-story-reply' : ''}`}>
             {m.type === 'audio' && m.audioUrl
               ? <VoiceMessagePlayer message={m} />
