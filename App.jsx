@@ -581,8 +581,14 @@ function StoryBar({ uid, profile, friends, notify }) {
 
   const sendStoryReply = async (text) => {
     const message = String(text || '').trim();
-    if (!message || !activeOwner || activeOwner.ownerUid === uid) return;
+    if (!message || !activeOwner || !activeStory || activeOwner.ownerUid === uid) return;
     const conversationId = [uid, activeOwner.ownerUid].sort().join('__');
+    const storyReply = {
+      storyId: activeStory.id,
+      ownerName: activeOwner.displayName || 'صديق',
+      mediaType: activeStory.mediaType,
+      mediaUrl: activeStory.mediaUrl,
+    };
     try {
       await setDoc(doc(db, 'conversations', conversationId), {
         participants: [uid, activeOwner.ownerUid].sort(),
@@ -593,6 +599,8 @@ function StoryBar({ uid, profile, friends, notify }) {
       await addDoc(collection(db, 'conversations', conversationId, 'messages'), {
         fromUid: uid,
         toUid: activeOwner.ownerUid,
+        type: 'story_reply',
+        storyReply,
         text: message,
         createdAt: serverTimestamp(),
       });
@@ -1279,8 +1287,28 @@ function PrivateChat({ uid, profile, friend, notify, onClose }) {
       <div className="private-chat-messages">
         {messages.length === 0 ? <div className="private-chat-empty"><span>💬</span><p>ابدأ مراسلة خاصة مع {friend.displayName}.</p></div> : messages.map((m) => {
           const mine = m.fromUid === uid;
-          return <div key={m.id} className={`private-chat-bubble ${mine ? 'mine' : 'theirs'}`}>
-            {m.type === 'audio' && m.audioUrl ? <VoiceMessagePlayer message={m} /> : <p>{m.text}</p>}
+          const emojiOnly = typeof m.text === 'string' && /^[\\p{Extended_Pictographic}\\uFE0F\\u200D\\s]+$/u.test(m.text.trim());
+          return <div key={m.id} className={`private-chat-bubble ${mine ? 'mine' : 'theirs'} ${m.type === 'story_reply' ? 'has-story-reply' : ''}`}>
+            {m.type === 'audio' && m.audioUrl
+              ? <VoiceMessagePlayer message={m} />
+              : m.type === 'story_reply' && m.storyReply
+                ? <>
+                    <div className="story-reply-quote" dir="rtl">
+                      <span className="story-reply-quote-accent" />
+                      <div className="story-reply-quote-content">
+                        <b>{m.storyReply.ownerName || friend.displayName} • الحالة</b>
+                        <div className="story-reply-quote-media">
+                          {m.storyReply.mediaType === 'image'
+                            ? <img src={m.storyReply.mediaUrl} alt="الحالة التي تم الرد عليها" loading="lazy" />
+                            : <span className="story-reply-video-mark">▶ <small>حالة فيديو</small></span>}
+                        </div>
+                      </div>
+                    </div>
+                    <div className={`story-reply-message ${emojiOnly ? 'emoji-only' : ''}`}>
+                      {emojiOnly ? <span>{m.text}</span> : <p>{m.text}</p>}
+                    </div>
+                  </>
+                : <p>{m.text}</p>}
             <time>{timeLabel(m.createdAt)}{mine && <span className={friendReadAt?.toMillis?.() != null && m.createdAt?.toMillis?.() != null && friendReadAt.toMillis() >= m.createdAt.toMillis() ? 'wa-message-checks is-read' : 'wa-message-checks'} aria-label={friendReadAt?.toMillis?.() != null && m.createdAt?.toMillis?.() != null && friendReadAt.toMillis() >= m.createdAt.toMillis() ? 'قرأ الصديق الرسالة' : 'تم إرسال الرسالة ولم تُقرأ بعد'}>✓✓</span>}</time>
           </div>;
         })}
