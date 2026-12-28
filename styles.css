@@ -2724,3 +2724,62 @@ html[data-theme="light"] body {
   .story-reply-quote-media { height:105px; }
   .story-reply-message.emoji-only span { font-size:72px; }
 }
+
+
+/* A polished emoji flight from the reaction control to the story owner's avatar */
+.story-avatar-flight-target {
+  display:grid;
+  place-items:center;
+  flex:0 0 48px;
+  width:48px;
+  height:48px;
+  border-radius:50%;
+}
+.story-avatar-flight-target .avatar {
+  width:48px;
+  height:48px;
+}
+.story-emoji-flight {
+  position:fixed;
+  z-index:30000;
+  display:grid;
+  place-items:center;
+  width:54px;
+  height:54px;
+  margin:0;
+  pointer-events:none;
+  user-select:none;
+  font-size:43px;
+  line-height:1;
+  filter:drop-shadow(0 7px 12px rgba(0,0,0,.22));
+  transform:translate(-50%,-50%);
+  animation:lammaStoryEmojiFlight 760ms cubic-bezier(.18,.78,.23,1) both;
+  will-change:transform,opacity;
+}
+@keyframes lammaStoryEmojiFlight {
+  0% {
+    opacity:0;
+    transform:translate(-50%,-50%) scale(.62) rotate(-12deg);
+  }
+  12% {
+    opacity:1;
+    transform:translate(-50%,-50%) scale(1.08) rotate(4deg);
+  }
+  40% {
+    opacity:1;
+    transform:translate(-50%,-50%) translate(calc(var(--story-flight-x) * .38),calc(var(--story-flight-y) * .38 - 18px)) scale(1.2) rotate(8deg);
+  }
+  76% {
+    opacity:1;
+    transform:translate(-50%,-50%) translate(calc(var(--story-flight-x) * .86),calc(var(--story-flight-y) * .86)) scale(.76) rotate(18deg);
+  }
+  100% {
+    opacity:0;
+    transform:translate(-50%,-50%) translate(var(--story-flight-x),var(--story-flight-y)) scale(.16) rotate(25deg);
+  }
+}
+.story-quick-reactions button:disabled,
+.story-round-action:disabled {
+  opacity:.62;
+  cursor:default;
+}
