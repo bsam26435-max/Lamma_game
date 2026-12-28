@@ -349,6 +349,8 @@ function StoryBar({ uid, profile, friends, notify }) {
   const [showStoryMenu, setShowStoryMenu] = useState(false);
   const [storyProgress, setStoryProgress] = useState(0);
   const [flyingReaction, setFlyingReaction] = useState(null);
+  const [storyViewers, setStoryViewers] = useState([]);
+  const [showViewers, setShowViewers] = useState(false);
   const storyAvatarTargetRef = useRef(null);
   const videoRef = useRef(null);
   const cloudName = import.meta.env.VITE_CLOUDINARY_CLOUD_NAME || '';
@@ -409,6 +411,26 @@ function StoryBar({ uid, profile, friends, notify }) {
   const myOwner = grouped.find((owner) => owner.ownerUid === uid);
   const activeOwner = viewer ? grouped.find((owner) => owner.ownerUid === viewer.ownerUid) : null;
   const activeStory = activeOwner?.items?.[viewer?.index];
+  useEffect(() => {
+    if (!viewer || !activeStory || activeOwner?.ownerUid === uid) return undefined;
+    setDoc(doc(db, 'stories', activeStory.id, 'views', uid), {
+      uid, displayName: profile.displayName || 'عضو لَمّة',
+      username: profile.username || '', viewedAt: serverTimestamp(),
+    }, { merge: true }).catch((error) => console.warn('Story view record:', error));
+    return undefined;
+  }, [viewer?.ownerUid, viewer?.index, activeStory?.id, activeOwner?.ownerUid, uid, profile?.displayName, profile?.username]);
+
+  useEffect(() => {
+    if (!viewer || !activeStory || activeOwner?.ownerUid !== uid) {
+      setStoryViewers([]);
+      setShowViewers(false);
+      return undefined;
+    }
+    return onSnapshot(query(collection(db, 'stories', activeStory.id, 'views'), orderBy('viewedAt', 'desc')),
+      (snap) => setStoryViewers(snap.docs.map((d) => ({ id: d.id, ...d.data() }))),
+      (error) => console.warn('Story viewers listener:', error));
+  }, [viewer?.ownerUid, viewer?.index, activeStory?.id, activeOwner?.ownerUid, uid]);
+
 
   const openOwner = (owner) => {
     setViewer({ ownerUid: owner.ownerUid, index: 0 });
@@ -767,6 +789,7 @@ function StoryBar({ uid, profile, friends, notify }) {
           <button type="button" className="story-nav-zone story-nav-next" onClick={goNextStory} aria-label="الحالة التالية" />
         </main>
         <footer className="story-full-footer">
+          {activeOwner.ownerUid === uid && <button type="button" className="story-viewers-button" onClick={() => setShowViewers((value) => !value)} aria-expanded={showViewers}>◉ المشاهدات · {storyViewers.length}</button>}
           {activeOwner.ownerUid !== uid && <form className="story-reply-form" onSubmit={(event) => { event.preventDefault(); sendStoryReply(reply); }}>
             <input value={reply} onChange={(event) => setReply(event.target.value)} placeholder="رد..." maxLength={1000} aria-label="اكتب ردًا على الحالة" />
             <div className="story-quick-reactions">
@@ -776,6 +799,14 @@ function StoryBar({ uid, profile, friends, notify }) {
           <button type="button" className="story-round-action" onClick={shareStory} aria-label="مشاركة الحالة">⇄</button>
           {activeOwner.ownerUid !== uid && <button type="button" className="story-round-action story-heart-action" onClick={(event) => animateStoryReaction('❤️', event.currentTarget)} disabled={!!flyingReaction} aria-label="إعجاب بالحالة">♡</button>}
         </footer>
+        {showViewers && activeOwner.ownerUid === uid && <div className="story-viewers-panel" dir="rtl">
+          <div className="story-viewers-heading"><b>من شاهد حالتك؟</b><button type="button" onClick={() => setShowViewers(false)}>✕</button></div>
+          {storyViewers.length === 0 ? <p className="story-viewers-empty">لم يشاهد أحد هذه الحالة بعد.</p> : storyViewers.map((item) => <div className="story-viewer-person" key={item.id}>
+            <span className="story-viewer-avatar">{(item.displayName || '؟').slice(0,1)}</span>
+            <span className="story-viewer-name">{item.displayName || 'عضو لَمّة'}</span>
+            <time>{item.viewedAt?.toDate ? item.viewedAt.toDate().toLocaleString('ar-EG', { day:'numeric', month:'short', hour:'2-digit', minute:'2-digit' }) : 'الآن'}</time>
+          </div>)}
+        </div>}
       </section>
     </div>}
   </>;
