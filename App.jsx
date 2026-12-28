@@ -676,7 +676,7 @@ function StoryBar({ uid, profile, friends, notify }) {
       </form>
     </div>}
 
-    {viewer && activeStory && activeOwner && <div className="story-overlay story-fullscreen-overlay" role="dialog" aria-modal="true" aria-label="مشاهدة حالة " + activeOwner.displayName} onKeyDown={onStoryKeyDown}>
+    {viewer && activeStory && activeOwner && <div className="story-overlay story-fullscreen-overlay" role="dialog" aria-modal="true" aria-label={'مشاهدة حالة ' + activeOwner.displayName} onKeyDown={onStoryKeyDown}>
       <section className="story-viewer story-viewer-full" dir="ltr">
         <div className="story-progress-row">
           {activeOwner.items.map((item, index) => <span className="story-progress-track" key={item.id}><i style={{ width: index < viewer.index ? '100%' : index === viewer.index ? storyProgress + '%' : '0%' }} /></span>)}
@@ -699,7 +699,7 @@ function StoryBar({ uid, profile, friends, notify }) {
                 const video = event.currentTarget;
                 if (video.duration > 0) setStoryProgress(Math.min(100, video.currentTime / video.duration * 100));
               }} onEnded={goNextStory} />
-            : <img src={activeStory.mediaUrl} alt="حالة " + activeOwner.displayName />}
+            : <img src={activeStory.mediaUrl} alt={'حالة ' + activeOwner.displayName} />}
           <button type="button" className="story-nav-zone story-nav-prev" onClick={goPreviousStory} aria-label="الحالة السابقة" />
           <button type="button" className="story-nav-zone story-nav-next" onClick={goNextStory} aria-label="الحالة التالية" />
         </main>
