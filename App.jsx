@@ -594,12 +594,6 @@ function StoryBar({ uid, profile, friends, notify }) {
     const message = String(text || '').trim();
     if (!message || !activeOwner || !activeStory || activeOwner.ownerUid === uid) return;
     const conversationId = [uid, activeOwner.ownerUid].sort().join('__');
-    const storyReply = {
-      storyId: activeStory.id,
-      ownerName: activeOwner.displayName || 'صديق',
-      mediaType: activeStory.mediaType,
-      mediaUrl: activeStory.mediaUrl,
-    };
     try {
       await setDoc(doc(db, 'conversations', conversationId), {
         participants: [uid, activeOwner.ownerUid].sort(),
