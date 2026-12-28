@@ -50,6 +50,26 @@ service cloud.firestore {
         && request.resource.data.expiresAt <= request.time + duration.value(48, 'h');
       allow update: if false;
       allow delete: if signedIn() && resource.data.ownerUid == request.auth.uid;
+
+      // يسجل كل مشاهد مشاهدته مرة واحدة لكل عنصر، وصاحب الحالة وحده يرى القائمة.
+      match /views/{viewerUid} {
+        function parentStory() {
+          return get(/databases/$(database)/documents/stories/$(storyId)).data;
+        }
+        allow read: if signedIn() && parentStory().ownerUid == request.auth.uid;
+        allow create, update: if signedIn()
+          && viewerUid == request.auth.uid
+          && parentStory().ownerUid != request.auth.uid
+          && areFriends(request.auth.uid, parentStory().ownerUid)
+          && request.resource.data.keys().hasOnly(['uid', 'displayName', 'username', 'viewedAt'])
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.displayName is string
+          && request.resource.data.displayName.size() <= 60
+          && request.resource.data.username is string
+          && request.resource.data.username.size() <= 20
+          && request.resource.data.viewedAt == request.time;
+        allow delete: if false;
+      }
     }
 
     match /profiles/{userId} {
