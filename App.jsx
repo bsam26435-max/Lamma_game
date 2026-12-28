@@ -348,6 +348,8 @@ function StoryBar({ uid, profile, friends, notify }) {
   const [reply, setReply] = useState('');
   const [showStoryMenu, setShowStoryMenu] = useState(false);
   const [storyProgress, setStoryProgress] = useState(0);
+  const [flyingReaction, setFlyingReaction] = useState(null);
+  const storyAvatarTargetRef = useRef(null);
   const videoRef = useRef(null);
   const cloudName = import.meta.env.VITE_CLOUDINARY_CLOUD_NAME || '';
   const uploadPreset = import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET || '';
@@ -590,6 +592,36 @@ function StoryBar({ uid, profile, friends, notify }) {
     } catch (error) { notify('تعذّر حذف الحالة: ' + (error.code || error.message)); }
   };
 
+  const animateStoryReaction = (emoji, sourceElement) => {
+    if (flyingReaction || !activeStory || !activeOwner || activeOwner.ownerUid === uid) return;
+    const target = storyAvatarTargetRef.current;
+    const sourceRect = sourceElement?.getBoundingClientRect?.();
+    const targetRect = target?.getBoundingClientRect?.();
+    if (!sourceRect || !targetRect || !sourceRect.width || !targetRect.width) {
+      sendStoryReply(emoji);
+      return;
+    }
+    const fromX = sourceRect.left + sourceRect.width / 2;
+    const fromY = sourceRect.top + sourceRect.height / 2;
+    const toX = targetRect.left + targetRect.width / 2;
+    const toY = targetRect.top + targetRect.height / 2;
+    setFlyingReaction({
+      id: Date.now() + Math.random(),
+      emoji,
+      fromX,
+      fromY,
+      dx: toX - fromX,
+      dy: toY - fromY,
+    });
+  };
+
+  const finishFlyingReaction = (event) => {
+    if (event.target !== event.currentTarget) return;
+    const reaction = flyingReaction;
+    setFlyingReaction(null);
+    if (reaction) sendStoryReply(reaction.emoji);
+  };
+
   const sendStoryReply = async (text) => {
     const message = String(text || '').trim();
     if (!message || !activeOwner || !activeStory || activeOwner.ownerUid === uid) return;
@@ -692,6 +724,19 @@ function StoryBar({ uid, profile, friends, notify }) {
       </form>
     </div>}
 
+    {flyingReaction && <div
+      key={flyingReaction.id}
+      className="story-emoji-flight"
+      style={{
+        left: flyingReaction.fromX + 'px',
+        top: flyingReaction.fromY + 'px',
+        '--story-flight-x': flyingReaction.dx + 'px',
+        '--story-flight-y': flyingReaction.dy + 'px',
+      }}
+      onAnimationEnd={finishFlyingReaction}
+      aria-hidden="true"
+    >{flyingReaction.emoji}</div>}
+
     {viewer && activeStory && activeOwner && <div className="story-overlay story-fullscreen-overlay" role="dialog" aria-modal="true" aria-label={'مشاهدة حالة ' + activeOwner.displayName} onKeyDown={onStoryKeyDown}>
       <section className="story-viewer story-viewer-full" dir="ltr">
         <div className="story-progress-row">
@@ -699,7 +744,9 @@ function StoryBar({ uid, profile, friends, notify }) {
         </div>
         <header className="story-full-header">
           <button type="button" className="story-back-button" onClick={() => setViewer(null)} aria-label="العودة">‹</button>
-          <Avatar name={activeOwner.displayName} photoUrl={activeOwner.photoUrl} />
+          <span className="story-avatar-flight-target" ref={storyAvatarTargetRef}>
+            <Avatar name={activeOwner.displayName} photoUrl={activeOwner.photoUrl} />
+          </span>
           <div className="story-full-person"><b>{activeOwner.displayName}</b><small>{storyTimeLabel(activeStory.createdAt)}</small></div>
           <div className="story-full-spacer" />
           <button type="button" className="story-more-button" onClick={() => setShowStoryMenu((value) => !value)} aria-label="خيارات الحالة">⋮</button>
@@ -723,11 +770,11 @@ function StoryBar({ uid, profile, friends, notify }) {
           {activeOwner.ownerUid !== uid && <form className="story-reply-form" onSubmit={(event) => { event.preventDefault(); sendStoryReply(reply); }}>
             <input value={reply} onChange={(event) => setReply(event.target.value)} placeholder="رد..." maxLength={1000} aria-label="اكتب ردًا على الحالة" />
             <div className="story-quick-reactions">
-              {['❤️', '👍', '😂'].map((emoji) => <button type="button" key={emoji} onClick={() => sendStoryReply(emoji)} aria-label={'إرسال ' + emoji}>{emoji}</button>)}
+              {['❤️', '👍', '😂'].map((emoji) => <button type="button" key={emoji} onClick={(event) => animateStoryReaction(emoji, event.currentTarget)} disabled={!!flyingReaction} aria-label={'إرسال ' + emoji}>{emoji}</button>)}
             </div>
           </form>}
           <button type="button" className="story-round-action" onClick={shareStory} aria-label="مشاركة الحالة">⇄</button>
-          {activeOwner.ownerUid !== uid && <button type="button" className="story-round-action story-heart-action" onClick={() => sendStoryReply('❤️')} aria-label="إعجاب بالحالة">♡</button>}
+          {activeOwner.ownerUid !== uid && <button type="button" className="story-round-action story-heart-action" onClick={(event) => animateStoryReaction('❤️', event.currentTarget)} disabled={!!flyingReaction} aria-label="إعجاب بالحالة">♡</button>}
         </footer>
       </section>
     </div>}
