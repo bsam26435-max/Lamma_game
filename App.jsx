@@ -663,7 +663,7 @@ function StoryBar({ uid, profile, friends, notify }) {
         <div className="story-modal-head"><h2>إضافة حالة</h2><button type="button" className="tiny-ghost" onClick={() => setShowComposer(false)} disabled={uploading}>✕</button></div>
         <p>اختر عدة صور ومقاطع فيديو لنشرها بالتتابع في حالتك. ستظل متاحة لمدة 48 ساعة.</p>
         <label className="story-file-label">اختيار صور ومقاطع فيديو
-          <input type="file" multiple accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime" onChange={(event) => setSelectedFiles(Array.from(event.target.files || []))} />
+          <input type="file" multiple accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime" onChange={(event) => { const files = Array.from(event.target.files || []); if (files.length > 10) notify("يمكنك اختيار 10 عناصر كحد أقصى في المرة الواحدة."); setSelectedFiles(files.slice(0, 10)); event.target.value = ""; }} />
         </label>
         {selectedFiles.length > 0 && <div className="story-selected-list">
           <b>تم اختيار {selectedFiles.length} من 10</b>
