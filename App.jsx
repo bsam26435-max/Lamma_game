@@ -26,6 +26,17 @@ async function getRtcConfig() {
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const makeRoomCode = () => Array.from({ length: 6 }, () => CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)]).join('');
 const cleanUsername = (value) => value.trim().toLowerCase().replace(/^@/, '');
+
+const STORY_REPLY_PREFIX = '\u2063LAMMA_STATUS_REPLY:';
+const parseStoryReplyText = (rawText) => {
+  const value = String(rawText || '');
+  if (!value.startsWith(STORY_REPLY_PREFIX)) return null;
+  const separator = value.indexOf('\u2063', STORY_REPLY_PREFIX.length);
+  if (separator < 0) return null;
+  const storyId = value.slice(STORY_REPLY_PREFIX.length, separator);
+  if (!storyId) return null;
+  return { storyId, text: value.slice(separator + 1) };
+};
 const timeLabel = (timestamp) => timestamp?.toDate ? timestamp.toDate().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }) : 'الآن';
 
 const FCM_VAPID_KEY = 'BMm65lEyrKG_khUvRe8jTV51kAz5dPVBCVRLnRRQKhA4poU7-5cMTRzaiTwIkm39dWD7I8aFwjDMRIb8zDZdTno';
@@ -596,12 +607,15 @@ function StoryBar({ uid, profile, friends, notify }) {
         lastMessage: message,
         lastSenderUid: uid,
       }, { merge: true });
+      const storedText = STORY_REPLY_PREFIX + activeStory.id + '\u2063' + message;
+      if (storedText.length > 1000) {
+        notify('الرد طويل جدًا مع مرجع الحالة. اختصر النص ثم أرسله مرة أخرى.');
+        return;
+      }
       await addDoc(collection(db, 'conversations', conversationId, 'messages'), {
         fromUid: uid,
         toUid: activeOwner.ownerUid,
-        type: 'story_reply',
-        storyReply,
-        text: message,
+        text: storedText,
         createdAt: serverTimestamp(),
       });
       sendLammaPush(activeOwner.ownerUid, 'رد على حالتك من ' + profile.displayName, message, 'message');
@@ -1183,16 +1197,50 @@ function PrivateChat({ uid, profile, friend, notify, onClose }) {
     const stopConversation = onSnapshot(conversationRef, (snap) => {
       setFriendReadAt(snap.exists() ? snap.data().readAt?.[friend.uid] || null : null);
     }, (error) => console.warn('Could not load read receipts:', error));
+    let active = true;
     const q = query(collection(db, 'conversations', conversationId, 'messages'), orderBy('createdAt', 'desc'), limit(100));
     const stopMessages = onSnapshot(q, (s) => {
       const loadedMessages = s.docs.map((d) => ({ id: d.id, ...d.data() })).reverse();
-      setMessages(loadedMessages);
+      const hydratedMessages = loadedMessages.map((message) => {
+        const reply = parseStoryReplyText(message.text);
+        return reply ? { ...message, text: reply.text, type: 'story_reply', storyReplyId: reply.storyId } : message;
+      });
+      setMessages(hydratedMessages);
+      const storyIds = [...new Set(hydratedMessages.map((message) => message.storyReplyId).filter(Boolean))];
+      if (storyIds.length) {
+        Promise.all(storyIds.map(async (storyId) => {
+          try {
+            const storySnap = await getDoc(doc(db, 'stories', storyId));
+            return [storyId, storySnap.exists() ? { id: storySnap.id, ...storySnap.data() } : null];
+          } catch (error) {
+            console.warn('Could not load quoted story:', error);
+            return [storyId, null];
+          }
+        })).then((entries) => {
+          if (!active) return;
+          const storyMap = new Map(entries);
+          setMessages((current) => current.map((message) => {
+            if (!message.storyReplyId) return message;
+            const story = storyMap.get(message.storyReplyId);
+            if (!story) return message;
+            return {
+              ...message,
+              storyReply: {
+                storyId: story.id,
+                ownerName: story.displayName || friend.displayName,
+                mediaType: story.mediaType,
+                mediaUrl: story.mediaUrl,
+              },
+            };
+          }));
+        });
+      }
       if (loadedMessages.length > 0) {
         updateDoc(conversationRef, { [`readAt.${uid}`]: serverTimestamp() })
           .catch((error) => console.warn('Could not mark conversation as read:', error));
       }
     }, (e) => notifyRef.current('تعذّر تحميل المراسلة. تحقق من قواعد Firestore.'));
-    return () => { stopConversation(); stopMessages(); };
+    return () => { active = false; stopConversation(); stopMessages(); };
   }, [conversationId, uid, friend.uid]);
   const send = async (e) => {
     e.preventDefault(); const text = messageText.trim(); if (!text || text.length > 1000 || sending) return; setSending(true);
