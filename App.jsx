@@ -351,6 +351,10 @@ function StoryBar({ uid, profile, friends, notify }) {
   const [flyingReaction, setFlyingReaction] = useState(null);
   const [storyViewers, setStoryViewers] = useState([]);
   const [showViewers, setShowViewers] = useState(false);
+  const galleryInputRef = useRef(null);
+  const imageInputRef = useRef(null);
+  const videoInputRef = useRef(null);
+  const cameraInputRef = useRef(null);
   const storyAvatarTargetRef = useRef(null);
   const videoRef = useRef(null);
   const cloudName = import.meta.env.VITE_CLOUDINARY_CLOUD_NAME || '';
@@ -695,6 +699,37 @@ function StoryBar({ uid, profile, friends, notify }) {
     setSelectedFiles([]);
     setShowComposer(true);
   };
+  const selectedFilePreviews = useMemo(
+    () => selectedFiles.map((file) => ({ file, url: URL.createObjectURL(file) })),
+    [selectedFiles]
+  );
+  useEffect(() => () => {
+    selectedFilePreviews.forEach((item) => URL.revokeObjectURL(item.url));
+  }, [selectedFilePreviews]);
+
+  const addFilesFromPicker = (event) => {
+    const incoming = Array.from(event.target.files || []);
+    event.target.value = '';
+    if (!incoming.length) return;
+    setSelectedFiles((current) => {
+      const unique = new Map();
+      [...current, ...incoming].forEach((file) => {
+        unique.set([file.name, file.size, file.lastModified].join(':'), file);
+      });
+      const combined = [...unique.values()];
+      if (combined.length > 10) {
+        notify('يمكنك اختيار 10 صور أو فيديوهات كحد أقصى في الحالة الواحدة.');
+      }
+      return combined.slice(0, 10);
+    });
+  };
+
+  const removeSelectedFile = (fileToRemove) => {
+    setSelectedFiles((current) => current.filter((file) =>
+      !(file.name === fileToRemove.name && file.size === fileToRemove.size && file.lastModified === fileToRemove.lastModified)
+    ));
+  };
+
 
   const onStoryKeyDown = (event) => {
     if (event.key === 'Escape') setViewer(null);
@@ -728,21 +763,69 @@ function StoryBar({ uid, profile, friends, notify }) {
       <div className="wa-status-privacy">تظل الحالة متاحة لمدة 48 ساعة، ويمكن لأصدقائك مشاهدتها داخل لَمّة.</div>
     </section>
 
-    {showComposer && <div className="story-overlay" role="dialog" aria-modal="true" aria-label="إضافة حالة" onClick={(event) => { if (event.target === event.currentTarget && !uploading) setShowComposer(false); }}>
-      <form className="story-composer story-composer-multiple" onSubmit={uploadStory}>
-        <div className="story-modal-head"><h2>إضافة حالة</h2><button type="button" className="tiny-ghost" onClick={() => setShowComposer(false)} disabled={uploading}>✕</button></div>
-        <p>اختر عدة صور ومقاطع فيديو لنشرها بالتتابع في حالتك. ستظل متاحة لمدة 48 ساعة.</p>
-        <label className="story-file-label">اختيار صور ومقاطع فيديو
-          <input type="file" multiple accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime" onChange={(event) => { const files = Array.from(event.target.files || []); if (files.length > 10) notify("يمكنك اختيار 10 عناصر كحد أقصى في المرة الواحدة."); setSelectedFiles(files.slice(0, 10)); event.target.value = ""; }} />
-        </label>
-        {selectedFiles.length > 0 && <div className="story-selected-list">
-          <b>تم اختيار {selectedFiles.length} من 10</b>
-          {selectedFiles.map((file, index) => <div className="story-selected-file" key={file.name + '-' + file.size + '-' + index}><span>{file.type.startsWith('video/') ? '▶' : '▧'} {file.name}</span><small>{(file.size / (1024 * 1024)).toFixed(1)} MB</small></div>)}
-        </div>}
-        {uploadProgress && <p className="story-upload-progress">{uploadProgress}...</p>}
-        {!uploadReady && <p className="story-setup-note">يلزم إعداد Cloudinary Upload Preset قبل تفعيل نشر الحالات.</p>}
-        <button className="primary-btn full" type="submit" disabled={!selectedFiles.length || selectedFiles.length > 10 || uploading || !uploadReady}>{uploading ? 'جارٍ رفع الحالة...' : 'نشر ' + selectedFiles.length + ' عنصر'}</button>
-        <p className="story-privacy-note">الحالات تظهر لأصدقائك داخل لَمّة. رابط الوسائط نفسه قد يكون قابلًا للمشاهدة لمن يمتلكه.</p>
+    {showComposer && <div className="story-overlay story-gallery-overlay" role="dialog" aria-modal="true" aria-label="إضافة حالة" onClick={(event) => { if (event.target === event.currentTarget && !uploading) setShowComposer(false); }}>
+      <form className="story-gallery-sheet" onSubmit={uploadStory}>
+        <div className="story-gallery-handle"><i /></div>
+        <header className="story-gallery-header" dir="rtl">
+          <button type="button" onClick={() => setShowComposer(false)} disabled={uploading} aria-label="إغلاق">×</button>
+          <h2>إضافة حالة</h2>
+          <span />
+        </header>
+
+        <div className="story-gallery-tools" dir="rtl">
+          <button type="button" onClick={() => imageInputRef.current?.click()}>
+            <span className="story-gallery-tool-icon">▧</span><b>صور</b>
+          </button>
+          <button type="button" onClick={() => videoInputRef.current?.click()}>
+            <span className="story-gallery-tool-icon">▶</span><b>فيديو</b>
+          </button>
+          <button type="button" onClick={() => galleryInputRef.current?.click()}>
+            <span className="story-gallery-tool-icon">▦</span><b>متعدد</b>
+          </button>
+          <button type="button" onClick={() => cameraInputRef.current?.click()}>
+            <span className="story-gallery-tool-icon">◎</span><b>كاميرا</b>
+          </button>
+        </div>
+
+        <button type="button" className="story-gallery-recents" onClick={() => galleryInputRef.current?.click()} dir="rtl">
+          <b>الأحدث</b><span>⌄</span>
+        </button>
+
+        <div className="story-gallery-grid" dir="rtl">
+          <button type="button" className="story-gallery-camera-tile" onClick={() => cameraInputRef.current?.click()}>
+            <span>◎</span><b>الكاميرا</b><small>التقط صورة أو فيديو</small>
+          </button>
+          {selectedFilePreviews.map(({ file, url }, index) => (
+            <div className="story-gallery-thumb" key={file.name + '-' + file.size + '-' + file.lastModified}>
+              {file.type.startsWith('video/')
+                ? <><video src={url} muted playsInline preload="metadata" /><span className="story-gallery-video-mark">▶ فيديو</span></>
+                : <img src={url} alt={file.name} />}
+              <button type="button" className="story-gallery-remove" onClick={() => removeSelectedFile(file)} aria-label="إزالة الملف">×</button>
+              <span className="story-gallery-order">{index + 1}</span>
+              <small>{file.name}</small>
+            </div>
+          ))}
+          {selectedFiles.length === 0 && <button type="button" className="story-gallery-empty-tile" onClick={() => galleryInputRef.current?.click()}>
+            <span>＋</span><b>فتح صور وفيديوهات الهاتف</b><small>اختر من معرض جهازك</small>
+          </button>}
+        </div>
+
+        <div className="story-gallery-bottom">
+          <div className="story-gallery-selection" dir="rtl">
+            <b>{selectedFiles.length} / 10 محدد</b>
+            <span>{selectedFiles.length ? 'ستُنشر العناصر بالترتيب المحدد' : 'يمكنك اختيار عدة صور وفيديوهات'}</span>
+          </div>
+          {uploadProgress && <p className="story-upload-progress">{uploadProgress}...</p>}
+          {!uploadReady && <p className="story-setup-note">يلزم إعداد خدمة رفع الوسائط قبل نشر الحالات.</p>}
+          <button className="story-gallery-publish" type="submit" disabled={!selectedFiles.length || selectedFiles.length > 10 || uploading || !uploadReady}>
+            {uploading ? 'جارٍ النشر...' : 'نشر الحالة'}
+          </button>
+        </div>
+
+        <input ref={galleryInputRef} className="story-gallery-hidden-input" type="file" multiple accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime" onChange={addFilesFromPicker} />
+        <input ref={imageInputRef} className="story-gallery-hidden-input" type="file" multiple accept="image/*" onChange={addFilesFromPicker} />
+        <input ref={videoInputRef} className="story-gallery-hidden-input" type="file" multiple accept="video/*" onChange={addFilesFromPicker} />
+        <input ref={cameraInputRef} className="story-gallery-hidden-input" type="file" accept="image/*,video/*" capture="environment" onChange={addFilesFromPicker} />
       </form>
     </div>}
 
